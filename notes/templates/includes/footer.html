@@ -1,0 +1,97 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/footer.css'%}">
+<footer class="main-footer">
+  <div class="footer-container">
+    <div class="footer-top">
+      <!-- Лого и описание -->
+      <div class="footer-brand">
+        <div class="footer-logo">
+          <i class="fas fa-chess-king"></i>
+        </div>
+        <div class="footer-info">
+          <h3>SergeEvdokimov</h3>
+        </div>
+      </div>
+
+      <!-- Контакты -->
+      <div class="footer-contacts">
+        <h4>Контакты</h4>
+        <ul>
+          <li>
+            <i class="fas fa-envelope"></i>
+            <span>serge2k7@gmail.com</span>
+          </li>
+          <div class="footer-social">
+            <a href="https://t.me/SergeEvdokimov" class="social-link" aria-label="Telegram" target="_blank" rel="noopener noreferrer">
+              <i class="fab fa-telegram"></i>
+            </a>
+            <a href="https://github.com/SergeEvdokimov" class="social-link" aria-label="GitHub" target="_blank" rel="noopener noreferrer">
+              <i class="fab fa-github"></i>
+            </a>
+          </div>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="footer-copyright">
+        <p>
+          © <span id="copyright-year">2025–{% now "Y" %}</span> SergeEvdokimov
+        </p>
+        <p class="footer-quote">Джанго - это непросто © Коммитет джангистов (autumn 2024)</p>
+        <p class="footer-quote">Saint P. for life, Saint P. phenomenon, baby © EK (autumn 2025)</p>
+      </div>
+      
+      <div class="footer-technologies">
+        <span>Технологии:</span>
+        <span class="tech-tag">Django</span>
+        <span class="tech-tag">Python</span>
+        <span class="tech-tag">Bootstrap</span>
+        <span class="tech-tag">PostgreSQL</span>
+        <span class="tech-tag">Vibe coding</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Обновляем год копирайта
+  const copyrightSpan = document.getElementById('copyright-year');
+  if (copyrightSpan) {
+    const currentYear = new Date().getFullYear();
+    
+    // Показываем диапазон 2025-текущий год
+    // Если текущий год = 2025, показываем просто "2025"
+    if (currentYear === 2025) {
+      copyrightSpan.textContent = '2025';
+    } else {
+      copyrightSpan.textContent = `2025–${currentYear}`;
+    }
+  }
+
+  // Анимация социальных иконок
+  const socialLinks = document.querySelectorAll('.social-link');
+  socialLinks.forEach(link => {
+    link.addEventListener('mouseenter', function() {
+      this.style.transform = 'translateY(-3px) scale(1.1)';
+    });
+    
+    link.addEventListener('mouseleave', function() {
+      this.style.transform = 'translateY(0) scale(1)';
+    });
+  });
+
+  // Анимация технологических тегов
+  const techTags = document.querySelectorAll('.tech-tag');
+  techTags.forEach(tag => {
+    tag.addEventListener('mouseenter', function() {
+      this.style.transform = 'translateY(-1px)';
+    });
+    
+    tag.addEventListener('mouseleave', function() {
+      this.style.transform = 'translateY(0)';
+    });
+  });
+});
+</script>

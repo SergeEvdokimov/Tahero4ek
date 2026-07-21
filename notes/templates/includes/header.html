@@ -1,0 +1,151 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/header.css'%}">
+<header class="main-header">
+  <div class="header-container">
+    <a class="header-brand" href="{% url 'chess:home' %}">
+      <div class="header-logo">
+        <i class="fas fa-chess-queen"></i>
+      </div>
+      <div class="header-text">
+        SergeEvdokimov
+      </div>
+    </a>
+
+    <button class="header-toggler" type="button" id="headerToggler" aria-label="Меню">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <nav class="header-nav" id="headerNav">
+      {% with request.resolver_match.view_name as view_name %}
+        {% if user.is_superuser %}
+          <div class="nav-item">
+            <a class="nav-link {% if '/admin' in request.path %}active{% endif %}" href="/admin">
+              <i class="fas fa-cogs"></i>
+              <span>Админ</span>
+            </a>
+          </div>
+        {% endif %}
+        
+        <!-- ДОБАВЛЕНА ССЫЛКА НА ГЛАВНУЮ -->
+        <div class="nav-item">
+          <a class="nav-link home-link {% if view_name == 'homepage:home' %}active{% endif %}" href="{% url 'homepage:home' %}">
+            <i class="fas fa-home"></i>
+            <span>Главная</span>
+          </a>
+        </div>
+        
+        <div class="nav-item">
+          <a class="nav-link {% if view_name == 'chess:home' %}active{% endif %}" href="{% url 'chess:home' %}">
+            <i class="fas fa-chess-board"></i>
+            <span>Шахматы</span>
+          </a>
+        </div>
+        
+        <div class="nav-item">
+          <a class="nav-link {% if view_name == 'experience:list' %}active{% endif %}" href="{% url 'experience:list' %}">
+            <i class="fas fa-chart-line"></i>
+            <span>Опыт</span>
+          </a>
+        </div>
+
+        <div class="user-info">
+          <div class="user-avatar">
+            {{ user.username|first|upper }}
+          </div>
+          <div class="user-details">
+            <div class="user-name">{{ user.username }}</div>
+            <div class="user-role {% if user.is_superuser %}superuser{% endif %}">
+              {% if user.is_superuser %}
+                Владыка
+              {% else %}
+                Гость
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endwith %}
+    </nav>
+  </div>
+</header>
+
+<script>
+  // Мобильное меню - улучшенная версия
+  document.addEventListener('DOMContentLoaded', function() {
+    const toggler = document.getElementById('headerToggler');
+    const navbar = document.getElementById('headerNav');
+    const header = document.querySelector('.main-header');
+    
+    if (toggler && navbar) {
+      // Переключение меню
+      toggler.addEventListener('click', function(e) {
+        e.stopPropagation();
+        navbar.classList.toggle('show');
+        toggler.innerHTML = navbar.classList.contains('show') 
+          ? '<i class="fas fa-times"></i>' 
+          : '<i class="fas fa-bars"></i>';
+      });
+
+      // Закрытие меню при клике на ссылку
+      navbar.querySelectorAll('.nav-link').forEach(link => {
+        link.addEventListener('click', function() {
+          navbar.classList.remove('show');
+          toggler.innerHTML = '<i class="fas fa-bars"></i>';
+        });
+      });
+
+      // Закрытие меню при клике вне его
+      document.addEventListener('click', function(e) {
+        if (!navbar.contains(e.target) && !toggler.contains(e.target)) {
+          navbar.classList.remove('show');
+          toggler.innerHTML = '<i class="fas fa-bars"></i>';
+        }
+      });
+
+      // Закрытие меню при изменении размера окна
+      window.addEventListener('resize', function() {
+        if (window.innerWidth > 992) {
+          navbar.classList.remove('show');
+          toggler.innerHTML = '<i class="fas fa-bars"></i>';
+        }
+      });
+    }
+
+    // Автоматическое определение активной страницы
+    const currentPath = window.location.pathname;
+    const navLinks = document.querySelectorAll('.nav-link');
+    
+    navLinks.forEach(link => {
+      const linkHref = link.getAttribute('href');
+      if (linkHref && currentPath.startsWith(linkHref)) {
+        link.classList.add('active');
+      }
+    });
+
+    // Логика скрытия/показа header при скролле
+    let lastScrollTop = 0;
+    const scrollThreshold = 60;
+    let ticking = false;
+
+    function updateHeader() {
+      if (!header) return;
+      
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      
+      if (scrollTop > lastScrollTop && scrollTop > scrollThreshold) {
+        header.classList.add('hidden');
+      } else {
+        header.classList.remove('hidden');
+      }
+      
+      lastScrollTop = scrollTop;
+      ticking = false;
+    }
+
+    window.addEventListener('scroll', function() {
+      if (!ticking) {
+        window.requestAnimationFrame(updateHeader);
+        ticking = true;
+      }
+    });
+  });
+</script>

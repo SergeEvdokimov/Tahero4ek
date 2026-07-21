@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+{% load static %}
+{% load experince_filters %}
+
+{% block title %}Опыт работы и образование | SergeEvdokimov{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/experience_list.css' %}">
+<style>
+    /* Дополнительные анимации */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .animate-card {
+        animation: fadeInUp 0.6s ease-out forwards;
+        opacity: 0;
+    }
+    
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="experience-home">
+    <!-- Hero секция - как у chess -->
+    <section class="experience-hero">
+        <div class="container">
+            <div class="hero-content">
+                <div class="hero-text">
+                    <div class="hero-titles">
+                        <h1 class="hero-title">
+                            <span class="title-gradient">Опыт работы и образование</span>
+                            <span class="title-sub">Профессиональный путь и достижения</span>
+                        </h1>
+                        <p class="hero-subtitle">Вся информация о моем профессиональном опыте, образовании, проектах и сертификациях в одном месте</p>
+                    </div>
+                    
+                    <div class="hero-stats-grid">
+                        {% with total_experiences=page_obj.paginator.count|default:0 %}
+                        <div class="hero-stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-layer-group"></i>
+                            </div>
+                            <div class="stat-content">
+                                <span class="stat-value">{{ total_experiences }}</span>
+                                <span class="stat-label">Всего записей</span>
+                            </div>
+                        </div>
+                        {% endwith %}
+                        
+                        <div class="hero-stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-briefcase"></i>
+                            </div>
+                            <div class="stat-content">
+                                <span class="stat-value">{{ active_types.work|default:0 }}</span>
+                                <span class="stat-label">Мест работы</span>
+                            </div>
+                        </div>
+                        
+                        <div class="hero-stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-graduation-cap"></i>
+                            </div>
+                            <div class="stat-content">
+                                <span class="stat-value">{{ active_types.education|default:0 }}</span>
+                                <span class="stat-label">Учебных заведений</span>
+                            </div>
+                        </div>
+                        
+                        <div class="hero-stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-file-alt"></i>
+                            </div>
+                            <div class="stat-content">
+                                {% with total_docs=page_obj.object_list|map_attr:"document_count"|summ %}
+                                    <span class="stat-value">{{ total_docs|default:0 }}</span>
+                                    <span class="stat-label">Документов</span>
+                                {% endwith %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if user.is_superuser %}
+                    <div class="hero-actions">
+                        <a href="{% url 'admin:index' %}" class="admin-action-btn admin">
+                            <i class="fas fa-cogs"></i>
+                            <span>Админ панель</span>
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Фильтры и управление -->
+    <section class="filters-section">
+        <div class="container">
+            <div class="filters-container">
+                <div class="section-title">
+                    <i class="fas fa-filter"></i>
+                    <h2>Фильтрация по типу</h2>
+                </div>
+                
+                <div class="filter-tabs">
+                    {% with total_active_types=active_types.values|summ %}
+                    <a href="{% url 'experience:list' %}" 
+                        class="filter-tab {% if not current_type %}active{% endif %}">
+                        <div class="tab-icon">
+                            <i class="fas fa-layer-group"></i>
+                        </div>
+                        <span class="tab-text">Все</span>
+                        <span class="tab-count">
+                            {{ total_active_types|default:0 }}
+                        </span>
+                    </a>
+                    {% endwith %}
+                    
+                    <a href="{% url 'experience:list' %}?type=work" 
+                       class="filter-tab {% if current_type == 'work' %}active{% endif %}">
+                        <div class="tab-icon">
+                            <i class="fas fa-briefcase"></i>
+                        </div>
+                        <span class="tab-text">Работа</span>
+                        <span class="tab-count">{{ active_types.work|default:0 }}</span>
+                    </a>
+                    
+                    <a href="{% url 'experience:list' %}?type=education" 
+                       class="filter-tab {% if current_type == 'education' %}active{% endif %}">
+                        <div class="tab-icon">
+                            <i class="fas fa-graduation-cap"></i>
+                        </div>
+                        <span class="tab-text">Образование</span>
+                        <span class="tab-count">{{ active_types.education|default:0 }}</span>
+                    </a>
+                    
+                    <a href="{% url 'experience:list' %}?type=project" 
+                       class="filter-tab {% if current_type == 'project' %}active{% endif %}">
+                        <div class="tab-icon">
+                            <i class="fas fa-project-diagram"></i>
+                        </div>
+                        <span class="tab-text">Проекты</span>
+                        <span class="tab-count">{{ active_types.project|default:0 }}</span>
+                    </a>
+                    
+                    <a href="{% url 'experience:list' %}?type=certification" 
+                       class="filter-tab {% if current_type == 'certification' %}active{% endif %}">
+                        <div class="tab-icon">
+                            <i class="fas fa-certificate"></i>
+                        </div>
+                        <span class="tab-text">Сертификаты</span>
+                        <span class="tab-count">{{ active_types.certification|default:0 }}</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Основной контент - Карточки опыта -->
+    <section class="experiences-section">
+        <div class="container">
+            {% if page_obj %}
+            <div class="experiences-grid">
+                {% for experience in page_obj %}
+                <div class="experience-card animate-card {% cycle 'delay-1' 'delay-2' 'delay-3' 'delay-4' %}">
+                    <!-- Верхняя часть карточки с типом и периодом -->
+                    <div class="experience-header">
+                        <div class="experience-type type-{{ experience.experience_type }}">
+                            <i class="type-icon 
+                                {% if experience.experience_type == 'work' %}fas fa-briefcase
+                                {% elif experience.experience_type == 'education' %}fas fa-graduation-cap
+                                {% elif experience.experience_type == 'project' %}fas fa-project-diagram
+                                {% else %}fas fa-certificate{% endif %}">
+                            </i>
+                            <span class="type-text">{{ experience.get_experience_type_display }}</span>
+                        </div>
+                        
+                        <div class="experience-period">
+                            <i class="fas fa-calendar-alt"></i>
+                            <span>{{ experience.duration_display }}</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Заголовок и компания -->
+                    <div class="experience-body">
+                        <h3 class="experience-title">{{ experience.title }}</h3>
+                        <div class="experience-company">
+                            <i class="fas fa-building"></i>
+                            <span>{{ experience.company }}</span>
+                        </div>
+                        
+                        {% if experience.location %}
+                        <div class="experience-location">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>{{ experience.location }}</span>
+                        </div>
+                        {% endif %}
+                        
+                        {% if experience.description %}
+                        <div class="experience-description">
+                            <p>{{ experience.description|truncatewords:25 }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Навыки -->
+                    {% if experience.skills.all %}
+                    <div class="experience-skills">
+                        <div class="skills-title">
+                            <i class="fas fa-code"></i>
+                            <span>Навыки</span>
+                        </div>
+                        <div class="skills-list">
+                            {% for skill in experience.skills.all|slice:":5" %}
+                            <span class="skill-tag">{{ skill.name }}</span>
+                            {% endfor %}
+                            {% if experience.skills.count > 5 %}
+                            <span class="skill-tag more">+{{ experience.skills.count|add:"-5" }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Футер карточки -->
+                    <div class="experience-footer">
+                        <div class="footer-left">
+                            {% if experience.document_count > 0 %}
+                            <div class="documents-count">
+                                <i class="fas fa-file-alt"></i>
+                                <span>{{ experience.document_count }} документ{{ experience.document_count|pluralize:"ов" }}</span>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="experience-status">
+                                {% if experience.currently_working %}
+                                <span class="status-badge current">
+                                    <i class="fas fa-circle"></i>
+                                    В настоящее время
+                                </span>
+                                {% elif experience.is_active %}
+                                <span class="status-badge active">
+                                    <i class="fas fa-check-circle"></i>
+                                    Активно
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <a href="{{ experience.get_absolute_url }}" class="view-details-btn">
+                            <span>Подробнее</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Пагинация -->
+            {% if page_obj.has_other_pages %}
+            <div class="pagination-container animate-card">
+                <nav class="pagination-nav">
+                    {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}{% if current_type %}&type={{ current_type }}{% endif %}" 
+                       class="pagination-btn prev">
+                        <i class="fas fa-chevron-left"></i>
+                        Назад
+                    </a>
+                    {% endif %}
+                    
+                    <div class="pagination-pages">
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if num == page_obj.number %}
+                            <span class="page-number active">{{ num }}</span>
+                            {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+                            <a href="?page={{ num }}{% if current_type %}&type={{ current_type }}{% endif %}" 
+                               class="page-number">{{ num }}</a>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    
+                    {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{% if current_type %}&type={{ current_type }}{% endif %}" 
+                       class="pagination-btn next">
+                        Вперед
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                    {% endif %}
+                </nav>
+                
+                <div class="pagination-info">
+                    <span>Показано {{ page_obj.start_index }} - {{ page_obj.end_index }} из {{ page_obj.paginator.count }}</span>
+                </div>
+            </div>
+            {% endif %}
+            
+            {% else %}
+            <!-- Состояние пустоты -->
+            <div class="empty-experiences">
+                <div class="empty-icon">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <h3>Нет опыта для отображения</h3>
+                <p>{% if current_type %}
+                    Нет записей с типом "{{ current_type }}"
+                   {% else %}
+                    Добавьте записи для отображения
+                   {% endif %}
+                </p>
+                {% if user.is_superuser %}
+                <a href="{% url 'admin:experience_experience_add' %}" class="btn-add">
+                    <i class="fas fa-plus"></i>
+                    Добавить опыт
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Анимация карточек при скролле
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, observerOptions);
+
+    // Наблюдаем за карточками
+    const cards = document.querySelectorAll('.animate-card');
+    cards.forEach(card => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+        observer.observe(card);
+    });
+
+    // Интерактивные эффекты для карточек
+    const experienceCards = document.querySelectorAll('.experience-card');
+    
+    experienceCards.forEach(card => {
+        // Эффект при наведении
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-8px) scale(1.02)';
+            this.style.boxShadow = '0 20px 40px rgba(0, 0, 0, 0.3)';
+            
+            // Анимация кнопки
+            const btn = this.querySelector('.view-details-btn i');
+            if (btn) {
+                btn.style.transform = 'translateX(5px)';
+            }
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0) scale(1)';
+            this.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.1)';
+            
+            // Возвращаем кнопку
+            const btn = this.querySelector('.view-details-btn i');
+            if (btn) {
+                btn.style.transform = 'translateX(0)';
+            }
+        });
+    });
+
+    // Анимация фильтров
+    const filterTabs = document.querySelectorAll('.filter-tab');
+    filterTabs.forEach(tab => {
+        tab.addEventListener('click', function(e) {
+            if (!this.classList.contains('active')) {
+                filterTabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                this.classList.add('clicked');
+                setTimeout(() => {
+                    this.classList.remove('clicked');
+                }, 300);
+            }
+        });
+    });
+
+    // Анимация счетчиков в hero секции
+    const statValues = document.querySelectorAll('.hero-stat-card .stat-value');
+    statValues.forEach(stat => {
+        const finalValue = parseInt(stat.textContent);
+        if (!isNaN(finalValue) && finalValue > 0) {
+            let currentValue = 0;
+            const increment = finalValue / 20;
+            const timer = setInterval(() => {
+                currentValue += increment;
+                if (currentValue >= finalValue) {
+                    currentValue = finalValue;
+                    clearInterval(timer);
+                }
+                stat.textContent = Math.floor(currentValue);
+            }, 50);
+        }
+    });
+
+    // Сохраняем позицию скролла при загрузке с фильтром
+    if (window.location.search.includes('type=') || window.location.search.includes('page=')) {
+        setTimeout(() => {
+            const filtersSection = document.querySelector('.filters-section');
+            const currentScroll = window.pageYOffset;
+            
+            if (filtersSection && currentScroll > filtersSection.offsetTop - 100) {
+                window.scrollTo({
+                    top: filtersSection.offsetTop - 80,
+                    behavior: 'smooth'
+                });
+            }
+        }, 100);
+    }
+});
+</script>
+{% endblock %}

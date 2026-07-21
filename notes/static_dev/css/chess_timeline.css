@@ -1,0 +1,773 @@
+/* chess_timeline.css */
+.timeline-page {
+    background: linear-gradient(135deg, #0a0e17 0%, #141a26 100%);
+    min-height: 100vh;
+    padding-bottom: 50px;
+}
+
+/* Hero секция */
+.timeline-hero {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.9) 100%);
+    border-radius: 0 0 30px 30px;
+    padding: 60px 0 40px;
+    margin-bottom: 40px;
+    position: relative;
+    overflow: hidden;
+}
+
+.timeline-hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 40%;
+    background: linear-gradient(135deg, rgba(67, 97, 238, 0.05) 0%, rgba(114, 9, 183, 0.05) 100%);
+    clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+
+.hero-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+}
+
+.hero-text {
+    flex: 1;
+}
+
+.hero-title {
+    font-size: 3rem;
+    font-weight: 800;
+    margin: 0 0 15px 0;
+    background: linear-gradient(90deg, #fff 0%, #b8c1ec 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.1;
+}
+
+.hero-subtitle {
+    color: #b8c1ec;
+    font-size: 1.2rem;
+    margin: 0 0 30px 0;
+    opacity: 0.8;
+    max-width: 600px;
+}
+
+.hero-stats {
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+}
+
+.stat-item {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 15px;
+    padding: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    min-width: 150px;
+    transition: all 0.3s ease;
+}
+
+.stat-item:hover {
+    background: rgba(67, 97, 238, 0.1);
+    border-color: rgba(67, 97, 238, 0.3);
+    transform: translateY(-3px);
+}
+
+.stat-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: white;
+    display: block;
+    line-height: 1;
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    color: #8d99ae;
+    font-size: 0.9rem;
+}
+
+.hero-graphic {
+    margin-left: 40px;
+}
+
+.graphic-circle {
+    width: 120px;
+    height: 120px;
+    background: linear-gradient(135deg, #4361ee, #7209b7);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    color: white;
+    box-shadow: 0 10px 30px rgba(67, 97, 238, 0.3);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 10px 30px rgba(67, 97, 238, 0.3); }
+    50% { box-shadow: 0 10px 40px rgba(67, 97, 238, 0.5); }
+    100% { box-shadow: 0 10px 30px rgba(67, 97, 238, 0.3); }
+}
+
+/* Dashboard секция */
+.timeline-dashboard {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 30px;
+    margin-bottom: 40px;
+}
+
+@media (max-width: 992px) {
+    .timeline-dashboard {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Карточка графика */
+.chart-card {
+    background: rgba(15, 23, 42, 0.5);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 25px 30px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: linear-gradient(135deg, rgba(67, 97, 238, 0.1), rgba(114, 9, 183, 0.1));
+}
+
+.chart-title {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.chart-title i {
+    font-size: 1.8rem;
+    color: #4361ee;
+}
+
+.chart-title h2 {
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: white;
+    margin: 0;
+}
+
+.category-selector {
+    position: relative;
+}
+
+.category-dropdown {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    color: white;
+    padding: 10px 20px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 200px;
+}
+
+.category-dropdown:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(67, 97, 238, 0.3);
+}
+
+.category-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    min-width: 250px;
+    z-index: 1000;
+    margin-top: 10px;
+    display: none;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.category-menu.show {
+    display: block;
+}
+
+.category-item {
+    padding: 12px 20px;
+    color: #b8c1ec;
+    text-decoration: none;
+    display: block;
+    transition: all 0.3s ease;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.category-item:last-child {
+    border-bottom: none;
+}
+
+.category-item:hover {
+    background: rgba(67, 97, 238, 0.1);
+    color: white;
+    padding-left: 25px;
+}
+
+.category-item.active {
+    background: rgba(67, 97, 238, 0.2);
+    color: white;
+    border-left: 3px solid #4361ee;
+}
+
+.category-item .badge {
+    float: right;
+    background: rgba(67, 97, 238, 0.3);
+    color: #b8c1ec;
+    font-size: 0.8rem;
+    padding: 3px 8px;
+}
+
+.chart-body {
+    padding: 30px;
+    height: 400px;
+    position: relative;
+}
+
+.chart-container {
+    height: 100%;
+    width: 100%;
+}
+
+/* Статистика боковая */
+.stats-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.stat-card {
+    background: rgba(15, 23, 42, 0.5);
+    border-radius: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 25px;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    border-color: rgba(67, 97, 238, 0.3);
+    transform: translateY(-3px);
+}
+
+.stat-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.stat-card-header i {
+    font-size: 1.5rem;
+    color: #4361ee;
+}
+
+.stat-card-header h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: white;
+    margin: 0;
+}
+
+.stat-main {
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.stat-main-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: white;
+    display: block;
+    line-height: 1;
+}
+
+.stat-main-label {
+    color: #8d99ae;
+    font-size: 0.9rem;
+    margin-top: 5px;
+    display: block;
+}
+
+.stat-details {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 15px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.stat-detail {
+    text-align: center;
+}
+
+.stat-detail-value {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: white;
+    display: block;
+}
+
+.stat-detail-label {
+    color: #8d99ae;
+    font-size: 0.8rem;
+    margin-top: 2px;
+    display: block;
+}
+
+/* Цветовые стили для статистики */
+.stat-card.positive .stat-main-value {
+    color: #51cf66;
+}
+
+.stat-card.negative .stat-main-value {
+    color: #ff6b6b;
+}
+
+/* Временная шкала событий */
+.timeline-section {
+    background: rgba(15, 23, 42, 0.5);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 30px;
+    margin-bottom: 40px;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.section-title i {
+    font-size: 1.8rem;
+    color: #4361ee;
+}
+
+.section-title h2 {
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: white;
+    margin: 0;
+}
+
+.legend {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 10px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+.legend-label {
+    color: #8d99ae;
+    font-size: 0.9rem;
+}
+
+/* Новая временная шкала */
+.timeline-container {
+    position: relative;
+    padding-left: 40px;
+}
+
+.timeline-line {
+    position: absolute;
+    left: 20px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, #4361ee, #7209b7);
+}
+
+.timeline-items {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.timeline-item {
+    position: relative;
+}
+
+.timeline-dot {
+    position: absolute;
+    left: -30px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 3px solid white;
+    z-index: 2;
+}
+
+/* Цвета для типов событий */
+.timeline-dot.milestone { background-color: #198754; }
+.timeline-dot.tournament { background-color: #fd7e14; }
+.timeline-dot.practice { background-color: #0dcaf0; }
+.timeline-dot.study { background-color: #ffc107; }
+.timeline-dot.current { background-color: #dc3545; }
+.timeline-dot.achievement { background-color: #6610f2; }
+
+.timeline-card {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 25px;
+    transition: all 0.3s ease;
+    margin-left: 15px;
+}
+
+.timeline-card:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(67, 97, 238, 0.3);
+    transform: translateX(5px);
+}
+
+.timeline-date {
+    color: #4361ee;
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.timeline-rating {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 10px;
+}
+
+.timeline-platform {
+    display: inline-block;
+    background: rgba(67, 97, 238, 0.1);
+    color: #b8c1ec;
+    padding: 4px 12px;
+    border-radius: 15px;
+    font-size: 0.85rem;
+    margin-bottom: 15px;
+    border: 1px solid rgba(67, 97, 238, 0.2);
+}
+
+.timeline-event {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: white;
+    margin-bottom: 15px;
+    line-height: 1.4;
+}
+
+.timeline-meta {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+}
+
+.meta-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #8d99ae;
+    font-size: 0.9rem;
+}
+
+.timeline-type {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 15px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.timeline-type.milestone { background: rgba(25, 135, 84, 0.2); color: #51cf66; border: 1px solid rgba(25, 135, 84, 0.3); }
+.timeline-type.tournament { background: rgba(253, 126, 20, 0.2); color: #ffa94d; border: 1px solid rgba(253, 126, 20, 0.3); }
+.timeline-type.practice { background: rgba(13, 202, 240, 0.2); color: #4dabf7; border: 1px solid rgba(13, 202, 240, 0.3); }
+.timeline-type.study { background: rgba(255, 193, 7, 0.2); color: #ffd43b; border: 1px solid rgba(255, 193, 7, 0.3); }
+.timeline-type.achievement { background: rgba(102, 16, 242, 0.2); color: #9b70ff; border: 1px solid rgba(102, 16, 242, 0.3); }
+
+.timeline-notes {
+    color: #8d99ae;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Текущие рейтинги */
+.current-ratings-section {
+    background: rgba(15, 23, 42, 0.5);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 30px;
+}
+
+.ratings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.rating-item {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 15px;
+    padding: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: all 0.3s ease;
+}
+
+.rating-item:hover {
+    background: rgba(67, 97, 238, 0.1);
+    border-color: rgba(67, 97, 238, 0.3);
+    transform: translateY(-3px);
+}
+
+.rating-platform {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.rating-platform i {
+    font-size: 1.2rem;
+    color: #4361ee;
+}
+
+.rating-platform-name {
+    font-weight: 600;
+    color: white;
+    font-size: 1.1rem;
+}
+
+.rating-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: white;
+    text-align: center;
+    margin-bottom: 5px;
+}
+
+.rating-time-control {
+    color: #8d99ae;
+    text-align: center;
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+}
+
+.rating-games {
+    color: #8d99ae;
+    font-size: 0.85rem;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+@media (max-width: 576px) {
+    .timeline-container {
+        padding-left: 30px;
+    }
+    
+    .timeline-line {
+        left: 15px;
+    }
+    
+    .timeline-dot {
+        left: -25px;
+        width: 20px;
+        height: 20px;
+    }
+    
+    .timeline-card {
+        margin-left: 20px;
+        padding: 20px;
+    }
+}
+
+/* Адаптивность */
+@media (max-width: 992px) {
+    .hero-content {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .hero-graphic {
+        margin: 40px 0 0 0;
+        order: -1;
+    }
+    
+    .hero-stats {
+        justify-content: center;
+    }
+    
+    .category-selector {
+        margin-top: 20px;
+        width: 100%;
+    }
+    
+    .category-dropdown {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .category-menu {
+        right: auto;
+        left: 0;
+        width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .hero-title {
+        font-size: 2.2rem;
+    }
+    
+    .hero-subtitle {
+        font-size: 1.1rem;
+    }
+    
+    .stat-item {
+        min-width: 120px;
+        padding: 15px;
+    }
+    
+    .stat-value {
+        font-size: 2rem;
+    }
+    
+    .graphic-circle {
+        width: 100px;
+        height: 100px;
+        font-size: 2.5rem;
+    }
+    
+    .timeline-dashboard {
+        gap: 20px;
+    }
+    
+    .chart-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+    
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+    
+    .ratings-grid {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    }
+}
+
+@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .animate-in {
+        animation: fadeInUp 0.6s ease-out forwards;
+        opacity: 0;
+    }
+    
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+    
+    /* Кастомные цвета для графика */
+    .chart-legend {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-top: 20px;
+        padding: 15px;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 10px;
+    }
+    
+    .legend-color {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 8px;
+    }
+
+    .category-menu {
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        display: none; /* Скрываем по умолчанию */
+        position: absolute;
+        z-index: 1000;
+        opacity: 0;
+        transform: translateY(-10px);
+        pointer-events: none;
+    }
+
+
+    .category-menu.show {
+        opacity: 1;
+        transform: translateY(0);
+        display: block;
+        pointer-events: auto;
+    }
+
+    .category-selector {
+        position: relative;
+    }

@@ -1,0 +1,572 @@
+{% extends "base.html" %}
+{% load static %}
+{% load chess_filters %}
+
+{% block title %}Особые партии | Шахматы{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/chess_games.css' %}">
+<style>
+    /* Анимации */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .animate-card {
+        animation: fadeInUp 0.6s ease-out forwards;
+        opacity: 0;
+    }
+    
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+    
+    /* Кастомные цвета для результатов */
+    .result-win { 
+        background: linear-gradient(135deg, rgba(25, 135, 84, 0.2), rgba(25, 135, 84, 0.3));
+        color: #51cf66;
+        border: 1px solid rgba(25, 135, 84, 0.4);
+    }
+    
+    .result-loss { 
+        background: linear-gradient(135deg, rgba(220, 53, 69, 0.2), rgba(220, 53, 69, 0.3));
+        color: #ff6b6b;
+        border: 1px solid rgba(220, 53, 69, 0.4);
+    }
+    
+    .result-draw { 
+        background: linear-gradient(135deg, rgba(255, 193, 7, 0.2), rgba(255, 193, 7, 0.3));
+        color: #ffd43b;
+        border: 1px solid rgba(255, 193, 7, 0.4);
+    }
+    
+    /* Платформы */
+    .platform-lichess {
+        background: rgba(67, 97, 238, 0.15);
+        color: #b8c1ec;
+        border: 1px solid rgba(67, 97, 238, 0.3);
+    }
+    
+    .platform-chesscom {
+        background: rgba(114, 9, 183, 0.15);
+        color: #d8b4fe;
+        border: 1px solid rgba(114, 9, 183, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="games-page">
+    <!-- Hero секция -->
+    <section class="games-hero">
+        <div class="container">
+            <div class="hero-content">
+                <div class="hero-text">
+                    <h1 class="hero-title">Архив партий</h1>
+                    <p class="hero-subtitle">
+                        Запомнившиеся игры с подробным анализом, PGN записями и скриншотами
+                    </p>
+                    
+                    <div class="hero-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">{{ total_games|default:0 }}</div>
+                            <div class="stat-label">Всего партий</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">{{ page_obj.paginator.count|default:0 }}</div>
+                            <div class="stat-label">Найдено</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">{{ page_obj.paginator.num_pages|default:1 }}</div>
+                            <div class="stat-label">Страниц</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="hero-graphic">
+                    <div class="graphic-circle">
+                        <i class="fas fa-chess-board"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Основной контент -->
+    <div class="container">
+        <!-- Фильтры и поиск -->
+        <div class="filters-section animate-card">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-filter"></i>
+                    <h2>Фильтры и поиск</h2>
+                </div>
+            </div>
+            
+            <form method="get" class="filters-form">
+                <div class="filters-grid">
+                    <!-- Поиск -->
+                    <div class="filter-group">
+                        <label for="search" class="filter-label">
+                            <i class="fas fa-search"></i> Поиск
+                        </label>
+                        <input type="text" 
+                               name="search" 
+                               id="search" 
+                               class="search-input"
+                               placeholder="Название, соперник, дебют..."
+                               value="{{ search_query }}">
+                    </div>
+                    
+                    <!-- Платформа -->
+                    <div class="filter-group">
+                        <label for="platform" class="filter-label">
+                            <i class="fas fa-layer-group"></i> Платформа
+                        </label>
+                        <div class="filter-select">
+                            <select name="platform" id="platform">
+                                <option value="">Все платформы</option>
+                                {% for value, label in platform_choices %}
+                                    <option value="{{ value }}" 
+                                            {% if platform_filter == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                    </div>
+                    
+                    <!-- Результат -->
+                    <div class="filter-group">
+                        <label for="result" class="filter-label">
+                            <i class="fas fa-flag"></i> Результат
+                        </label>
+                        <div class="filter-select">
+                            <select name="result" id="result">
+                                <option value="">Все результаты</option>
+                                {% for value, label in result_choices %}
+                                    <option value="{{ value }}" 
+                                            {% if result_filter == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                    </div>
+                    
+                    <!-- Сортировка -->
+                    <div class="filter-group">
+                        <label for="sort" class="filter-label">
+                            <i class="fas fa-sort-amount-down"></i> Сортировка
+                        </label>
+                        <div class="filter-select">
+                            <select name="sort" id="sort">
+                                <option value="-date_played" {% if sort_by == '-date_played' %}selected{% endif %}>
+                                    Сначала новые
+                                </option>
+                                <option value="date_played" {% if sort_by == 'date_played' %}selected{% endif %}>
+                                    Сначала старые
+                                </option>
+                                <option value="-my_rating" {% if sort_by == '-my_rating' %}selected{% endif %}>
+                                    Высокий рейтинг
+                                </option>
+                                <option value="my_rating" {% if sort_by == 'my_rating' %}selected{% endif %}>
+                                    Низкий рейтинг
+                                </option>
+                                <option value="-moves" {% if sort_by == '-moves' %}selected{% endif %}>
+                                    Много ходов
+                                </option>
+                                <option value="moves" {% if sort_by == 'moves' %}selected{% endif %}>
+                                    Мало ходов
+                                </option>
+                            </select>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="filters-actions">
+                    <button type="submit" class="action-button primary">
+                        <i class="fas fa-check"></i>
+                        <span>Применить фильтры</span>
+                    </button>
+                    
+                    {% if platform_filter or result_filter or search_query %}
+                        <a href="{% url 'chess:games_list' %}" class="action-button secondary">
+                            <i class="fas fa-times"></i>
+                            <span>Сбросить</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Список партий -->
+        <section class="games-section">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-chess"></i>
+                    <h2>Особые партии</h2>
+                    {% if platform_filter or result_filter or search_query %}
+                        <span class="section-subtitle">
+                            Найдено: {{ page_obj.paginator.count }} партий
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if page_obj %}
+                <div class="games-grid">
+                    {% for game in page_obj %}
+                    <a href="{% url 'chess:game_detail' game.slug %}" class="game-card animate-card delay-{{ forloop.counter|add:'-1'|divisibleby:4|yesno:'1,2,3,4' }}">
+                        <!-- Изображение игры -->
+                        <div class="game-image">
+                            {% if game.main_image %}
+                                <img src="{{ game.main_image.url }}" 
+                                    alt="{{ game.title }}"
+                                    loading="lazy">
+                            {% else %}
+                                <div class="game-image-placeholder">
+                                    <i class="fas fa-chess-board"></i>
+                                </div>
+                            {% endif %}
+                            
+                            <!-- Обновленные стикеры (убрали backdrop-filter) -->
+                            <div class="game-result-badge result-{{ game.result }}">
+                                {{ game.get_result_display }}
+                            </div>
+                            
+                            <div class="game-platform-badge platform-{{ game.platform }}">
+                                {% if game.platform == "lichess" %}
+                                    <i class="fas fa-chess-queen"></i>
+                                {% else %}
+                                    <i class="fas fa-chess-knight"></i>
+                                {% endif %}
+                                {{ game.get_platform_display }}
+                            </div>
+                        </div>
+                        
+                        <!-- Контент карточки -->
+                        <div class="game-content">
+                            <h3 class="game-title">{{ game.title|truncatechars:50 }}</h3>
+                            
+                            <div class="game-meta">
+                                <div class="meta-item">
+                                    <i class="fas fa-calendar"></i>
+                                    <span>{{ game.date_played|date:"d.m.Y" }}</span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-user"></i>
+                                    <span>{{ game.opponent|truncatechars:20 }}</span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-chess-clock"></i>
+                                    <span>{{ game.get_time_control_display }}</span>
+                                </div>
+                            </div>
+                            
+                            {% if game.opening %}
+                            <div class="game-opening">
+                                <i class="fas fa-book"></i>
+                                <span>{{ game.opening|truncatechars:30 }}</span>
+                            </div>
+                            {% endif %}
+                            
+                            {% if game.short_description %}
+                            <p class="game-description">
+                                {{ game.short_description|truncatechars:100 }}
+                            </p>
+                            {% endif %}
+                            
+                            <!-- Рейтинги -->
+                            <div class="game-ratings">
+                                <div class="rating-item">
+                                    <span class="rating-label">Мой рейтинг:</span>
+                                    <span class="rating-value">{{ game.my_rating|default:"-" }}</span>
+                                </div>
+                                <div class="rating-item">
+                                    <span class="rating-label">Соперник:</span>
+                                    <span class="rating-value">{{ game.opponent_rating|default:"-" }}</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Ходы и точность -->
+                            <div class="game-stats">
+                                {% if game.moves %}
+                                <div class="stat-item">
+                                    <i class="fas fa-arrows-alt-h"></i>
+                                    <span>{{ game.moves }} ходов</span>
+                                </div>
+                                {% endif %}
+                                
+                                {% if game.my_accuracy %}
+                                <div class="stat-item">
+                                    <i class="fas fa-bullseye"></i>
+                                    <span>{{ game.my_accuracy|floatformat:1 }}%</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                
+                <!-- Пагинация -->
+                {% if page_obj.has_other_pages %}
+                <div class="pagination-section animate-card">
+                    <nav class="pagination-nav">
+                        {% if page_obj.has_previous %}
+                        <a href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                           class="pagination-button prev">
+                            <i class="fas fa-chevron-left"></i>
+                            <span>Назад</span>
+                        </a>
+                        {% endif %}
+                        
+                        <div class="pagination-pages">
+                            {% for num in page_obj.paginator.page_range %}
+                                {% if page_obj.number == num %}
+                                    <span class="page-number active">{{ num }}</span>
+                                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                    <a href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                                       class="page-number">{{ num }}</a>
+                                {% elif num == 1 or num == page_obj.paginator.num_pages %}
+                                    <a href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                                       class="page-number">{{ num }}</a>
+                                {% elif num == page_obj.number|add:'-3' or num == page_obj.number|add:'3' %}
+                                    <span class="page-dots">...</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        
+                        {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                           class="pagination-button next">
+                            <span>Вперед</span>
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                        {% endif %}
+                    </nav>
+                    
+                    <div class="pagination-info">
+                        <span class="pagination-text">
+                            Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+                        </span>
+                        <span class="pagination-count">
+                            Всего партий: {{ page_obj.paginator.count }}
+                        </span>
+                    </div>
+                </div>
+                {% endif %}
+                
+            {% else %}
+                <!-- Состояние пустого списка -->
+                <div class="empty-state animate-card">
+                    <div class="empty-icon">
+                        <i class="fas fa-chess-board"></i>
+                    </div>
+                    <h3>Партии не найдены</h3>
+                    <p>
+                        {% if platform_filter or result_filter or search_query %}
+                            Попробуйте изменить параметры поиска или фильтрации
+                        {% else %}
+                            В архиве пока нет добавленных партий
+                        {% endif %}
+                    </p>
+                    <div class="empty-actions">
+                        <a href="{% url 'chess:home' %}" class="action-button secondary">
+                            <i class="fas fa-arrow-left"></i>
+                            <span>Вернуться на главную</span>
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if debug %}
+function logDebug(...args) { console.log(...args); }
+{% else %}
+function logDebug(...args) {}
+{% endif %}
+document.addEventListener('DOMContentLoaded', function() {
+    // Анимация при скролле
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, observerOptions);
+
+    // Наблюдаем за карточками
+    const cards = document.querySelectorAll('.animate-card');
+    cards.forEach(card => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+        observer.observe(card);
+    });
+
+    // Интерактивные эффекты для карточек игр
+    const gameCards = document.querySelectorAll('.game-card');
+    
+    gameCards.forEach(card => {
+        // Эффект при наведении
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-8px) scale(1.02)';
+            this.style.boxShadow = '0 20px 40px rgba(0, 0, 0, 0.3)';
+            
+            // Анимация изображения
+            const img = this.querySelector('img');
+            if (img) {
+                img.style.transform = 'scale(1.1)';
+            }
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0) scale(1)';
+            this.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.1)';
+            
+            // Возвращаем изображение
+            const img = this.querySelector('img');
+            if (img) {
+                img.style.transform = 'scale(1)';
+            }
+        });
+        
+        // Клик анимация
+        card.addEventListener('mousedown', function() {
+            this.style.transform = 'translateY(-2px) scale(0.98)';
+        });
+        
+        card.addEventListener('mouseup', function() {
+            this.style.transform = 'translateY(-8px) scale(1.02)';
+        });
+    });
+
+    // Анимация фильтров
+    const filterElements = document.querySelectorAll('.filter-group');
+    filterElements.forEach((filter, index) => {
+        filter.style.opacity = '0';
+        filter.style.transform = 'translateY(10px)';
+        filter.style.transition = `opacity 0.4s ease ${index * 0.1}s, transform 0.4s ease ${index * 0.1}s`;
+        
+        setTimeout(() => {
+            filter.style.opacity = '1';
+            filter.style.transform = 'translateY(0)';
+        }, 100 + (index * 50));
+    });
+
+    // Динамическое обновление счетчика найденных партий
+    const searchInput = document.getElementById('search');
+    const resultSelect = document.getElementById('result');
+    const platformSelect = document.getElementById('platform');
+    
+    function updateFilters() {
+        const filters = [];
+        
+        if (searchInput.value) {
+            filters.push(`поиск: "${searchInput.value}"`);
+        }
+        
+        if (platformSelect.value) {
+            filters.push(`платформа: ${platformSelect.options[platformSelect.selectedIndex].text}`);
+        }
+        
+        if (resultSelect.value) {
+            filters.push(`результат: ${resultSelect.options[resultSelect.selectedIndex].text}`);
+        }
+        
+        // Можно обновить UI с активными фильтрами
+        logDebug('Активные фильтры:', filters);
+    }
+    
+    // Слушаем изменения фильтров
+    [searchInput, resultSelect, platformSelect].forEach(element => {
+        element.addEventListener('change', updateFilters);
+    });
+    
+    searchInput.addEventListener('input', updateFilters);
+
+    // Автозаполнение поиска (если есть история)
+    const searchHistory = JSON.parse(localStorage.getItem('chessGamesSearch') || '[]');
+    if (searchHistory.length > 0 && !searchInput.value) {
+        // Можно добавить подсказки
+    }
+    
+    searchInput.addEventListener('keyup', function(e) {
+        if (e.key === 'Enter') {
+            const query = this.value.trim();
+            if (query) {
+                // Сохраняем в историю поиска
+                if (!searchHistory.includes(query)) {
+                    searchHistory.unshift(query);
+                    if (searchHistory.length > 5) searchHistory.pop();
+                    localStorage.setItem('chessGamesSearch', JSON.stringify(searchHistory));
+                }
+            }
+        }
+    });
+
+    // Анимация кнопок
+    const actionButtons = document.querySelectorAll('.action-button');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            const icon = this.querySelector('i');
+            if (icon) {
+                icon.style.transform = 'scale(1.2)';
+                icon.style.transition = 'transform 0.2s ease';
+            }
+        });
+        
+        btn.addEventListener('mouseleave', function() {
+            const icon = this.querySelector('i');
+            if (icon) {
+                icon.style.transform = 'scale(1)';
+            }
+        });
+    });
+
+    // Ленивая загрузка изображений
+    const images = document.querySelectorAll('.game-image img[loading="lazy"]');
+    const imageObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const img = entry.target;
+                img.src = img.dataset.src || img.src;
+                img.classList.add('loaded');
+                observer.unobserve(img);
+            }
+        });
+    });
+
+    images.forEach(img => {
+        if (!img.classList.contains('loaded')) {
+            imageObserver.observe(img);
+        }
+    });
+});
+</script>
+{% endblock %}
+[file content end]

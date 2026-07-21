@@ -1,0 +1,50 @@
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+from two_factor.admin import AdminSiteOTPRequired
+from two_factor.urls import urlpatterns as two_factor_urlpatterns
+
+import chess.urls
+import core.views
+import download.urls
+import experience.urls
+import homepage.urls
+
+_two_factor_urls, _two_factor_namespace = two_factor_urlpatterns
+_two_factor_urls = [
+    path(
+        "account/login/",
+        core.views.StaffAdminLoginView.as_view(),
+        name="login",
+    ),
+    *(
+        url_pattern
+        for url_pattern in _two_factor_urls
+        if getattr(url_pattern, "name", None) != "login"
+    ),
+]
+
+urlpatterns = [
+    path("", include((_two_factor_urls, _two_factor_namespace))),
+    path("admin/", admin.site.urls),
+    path("chess/", include(chess.urls)),
+    path("download/", include(download.urls)),
+    path("experience/", include(experience.urls)),
+    path("", include(homepage.urls)),
+]
+
+admin.site.__class__ = AdminSiteOTPRequired
+
+if settings.DEBUG:
+    import debug_toolbar
+
+    urlpatterns += (path("__debug__/", include(debug_toolbar.urls)),)
+    urlpatterns += static(
+        settings.STATIC_URL,
+        document_root=settings.STATIC_ROOT,
+    )
+    urlpatterns += static(
+        settings.MEDIA_URL,
+        document_root=settings.MEDIA_ROOT,
+    )

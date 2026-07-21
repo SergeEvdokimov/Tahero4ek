@@ -1,0 +1,429 @@
+.main-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50px; /* Всегда 50px вместо 60px */
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  backdrop-filter: blur(10px);
+  background: rgba(15, 23, 42, 0.98);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  transform: translateY(0);
+  transition: transform 0.3s ease; /* Убираем transition для height */
+}
+
+.main-header.hidden {
+  transform: translateY(-100%);
+}
+
+/* Убираем класс .compact, так как теперь всегда компактный */
+.header-container {
+  max-width: 1400px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: white;
+  font-weight: 600;
+  font-size: 1.1rem; /* Уменьшаем для компактного вида */
+  transition: transform 0.2s;
+  z-index: 1001;
+}
+
+.header-brand:hover {
+  transform: translateY(-1px);
+}
+
+.header-logo {
+  width: 32px; /* Уменьшаем для компактного вида */
+  height: 32px; /* Уменьшаем для компактного вида */
+  background: linear-gradient(135deg, #4361ee, #7209b7);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem; /* Уменьшаем для компактного вида */
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.header-text {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Убираем подзаголовок, так как он не помещается в 50px */
+.header-subtitle {
+  display: none; /* Скрываем навсегда */
+}
+
+/* Убираем все стили с .compact, так как теперь всегда компактный */
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px; /* Уменьшаем отступы */
+  height: 100%;
+}
+
+.nav-item {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 6px; /* Уменьшаем отступы между иконкой и текстом */
+  padding: 6px 12px; /* Уменьшаем padding */
+  height: 32px; /* Уменьшаем высоту */
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  text-decoration: none;
+  color: white;
+  font-weight: 500;
+  font-size: 0.85rem; /* Уменьшаем шрифт */
+  transition: all 0.2s;
+  border: 1px solid transparent;
+}
+
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.nav-link i {
+  font-size: 0.9rem; /* Уменьшаем иконки */
+}
+
+/* ВМЕСТО этого добавляем классы для каждой ссылки */
+.nav-link.home-link {
+  background: rgba(255, 209, 102, 0.15);
+}
+
+.nav-link.home-link:hover {
+  background: rgba(255, 209, 102, 0.25);
+}
+
+.nav-link[href*="admin"] {
+  background: rgba(247, 37, 133, 0.15);
+}
+
+.nav-link[href*="admin"]:hover {
+  background: rgba(247, 37, 133, 0.25);
+}
+
+.nav-link[href*="chess"] {
+  background: rgba(76, 201, 240, 0.15);
+}
+
+.nav-link[href*="chess"]:hover {
+  background: rgba(76, 201, 240, 0.25);
+}
+
+.nav-link[href*="experience"] {
+  background: rgba(114, 9, 183, 0.15);
+}
+
+.nav-link[href*="experience"]:hover {
+  background: rgba(114, 9, 183, 0.25);
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px; /* Уменьшаем отступы */
+  height: 100%;
+  padding-left: 12px; /* Уменьшаем padding */
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.user-avatar {
+  width: 28px; /* Уменьшаем аватар */
+  height: 28px; /* Уменьшаем аватар */
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f72585, #4cc9f0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.8rem; /* Уменьшаем шрифт */
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.user-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-name {
+    font-size: 0.8rem;
+    font-weight: 600; /* Делаем жирнее */
+    background: linear-gradient(90deg, 
+        #f72585, #7209b7, #4361ee, #4cc9f0, #06d6a0, #ffd166, #ef476f
+    );
+    background-size: 400% 100%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    color: transparent;
+    animation: gradientShift 8s ease infinite;
+    display: inline-block;
+    padding: 0 2px;
+}
+
+@keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+.user-role {
+  font-size: 0.65rem; /* Уменьшаем шрифт */
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  padding: 2px 6px; /* Уменьшаем padding */
+  border-radius: 8px; /* Уменьшаем радиус */
+  margin-top: 1px; /* Уменьшаем отступ */
+  font-weight: 500;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.user-role.superuser {
+  background: linear-gradient(135deg, rgba(247, 37, 133, 0.4), rgba(247, 37, 133, 0.6));
+  color: white;
+  font-weight: 600;
+  border-color: rgba(247, 37, 133, 0.4);
+}
+
+.header-toggler {
+  display: none; /* По умолчанию скрыта на ПК */
+  background: rgba(67, 97, 238, 0.8);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  color: white;
+  font-size: 1.1rem; /* Уменьшаем иконку кнопки */
+  cursor: pointer;
+  padding: 0;
+  border-radius: 50%;
+  width: 40px; /* Уменьшаем кнопку */
+  height: 40px; /* Уменьшаем кнопку */
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  z-index: 1001;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+.header-toggler:hover {
+  background: rgba(67, 97, 238, 1);
+  transform: scale(1.05);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 992px) {
+  body {
+      padding-top: 50px !important; /* Исправляем на 50px */
+  }
+
+  .wrapper {
+      padding-top: 0;
+  }
+
+  .main-header {
+      height: 50px; /* Оставляем 50px */
+  }
+
+  .header-toggler {
+      display: flex;
+  }
+
+  .user-role {
+      background: rgba(255, 255, 255, 0.2);
+      font-size: 0.7rem; /* Немного увеличиваем для читаемости на мобильных */
+      padding: 3px 8px;
+  }
+  
+  .user-role.superuser {
+      background: linear-gradient(135deg, rgba(247, 37, 133, 0.5), rgba(247, 37, 133, 0.7));
+  }
+
+  .header-nav {
+      position: fixed;
+      top: 50px; /* Изменяем на 50px */
+      left: 0;
+      right: 0;
+      flex-direction: column;
+      background: rgba(15, 23, 42, 0.98);
+      backdrop-filter: blur(10px);
+      padding: 15px; /* Уменьшаем padding */
+      gap: 12px; /* Уменьшаем отступы */
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      transform: translateY(-100%);
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+      height: auto;
+      max-height: calc(100vh - 50px); /* Изменяем на 50px */
+      overflow-y: auto;
+  }
+
+  .header-nav.show {
+      transform: translateY(0);
+      opacity: 1;
+      visibility: visible;
+  }
+
+  .nav-item {
+      width: 100%;
+      height: auto;
+  }
+
+  .nav-link {
+      width: 100%;
+      height: 46px; /* Уменьшаем высоту */
+      justify-content: flex-start;
+      padding: 0 16px; /* Уменьшаем padding */
+      font-size: 0.95rem; /* Немного увеличиваем для читаемости */
+  }
+
+  .nav-link i {
+      font-size: 1.1rem; /* Увеличиваем иконки в мобильном меню */
+      width: 24px;
+      text-align: center;
+  }
+
+  .user-info {
+      width: 100%;
+      padding: 12px 0 5px; /* Уменьшаем padding */
+      border-left: none;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      justify-content: flex-start;
+      flex-direction: row;
+      text-align: left;
+      gap: 10px; /* Уменьшаем отступы */
+      margin-top: 8px; /* Уменьшаем отступ */
+  }
+}
+
+@media (max-width: 576px) {
+  .header-container {
+    padding: 0 15px;
+  }
+
+  .header-brand {
+    font-size: 1rem; /* Еще уменьшаем на очень маленьких экранах */
+  }
+
+  .header-logo {
+    width: 30px;
+    height: 30px;
+    font-size: 1rem;
+  }
+
+  .header-nav {
+    padding: 12px;
+  }
+
+  .nav-link {
+    height: 42px;
+    font-size: 0.9rem;
+  }
+}
+
+/* Анимация появления */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.main-header {
+  animation: slideDown 0.3s ease-out;
+}
+
+.profile-section {
+    text-align: center;
+}
+
+.profile-avatar {
+    width: 200px;
+    height: 200px;
+    margin: 0 auto 30px;
+    position: relative;
+}
+
+.avatar-placeholder {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, rgba(67, 97, 238, 0.1), rgba(114, 9, 183, 0.1));
+    border-radius: 50%;
+    border: 4px solid rgba(67, 97, 238, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.avatar-placeholder i {
+    font-size: 5rem;
+    color: rgba(67, 97, 238, 0.3);
+}
+
+/* ДОБАВЛЯЕМ СТИЛИ ДЛЯ РЕАЛЬНОГО ФОТО */
+.avatar-photo {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 4px solid rgba(67, 97, 238, 0.3);
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(135deg, rgba(67, 97, 238, 0.1), rgba(114, 9, 183, 0.1));
+}
+
+.avatar-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* Важно: фото будет обрезаться по центру, не искажаясь */
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.avatar-photo img:hover {
+    transform: scale(1.05);
+}
+
+.avatar-upload {
+    display: none; /* Скрываем кнопку */
+}
+
+.profile-text {
+    color: #b8c1ec;
+    font-size: 1.1rem;
+    line-height: 1.7;
+    text-align: center;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.profile-text p {
+    margin-bottom: 10px;
+}
