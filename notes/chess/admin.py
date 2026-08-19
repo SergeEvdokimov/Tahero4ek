@@ -1,15 +1,17 @@
 __all__ = [
     "ChessRatingAdmin",
     "ChessPuzzleAdmin",
-    "GameScreenshotInline",
     "SpecialGameAdmin",
     "RatingHistoryAdmin",
 ]
 
 import django.contrib.admin
+import django.contrib.messages
 import django.utils.html
 
+import chess.description_quota
 import chess.models
+import chess.tasks
 
 
 @django.contrib.admin.register(chess.models.ChessRating)
@@ -42,6 +44,7 @@ class ChessRatingAdmin(django.contrib.admin.ModelAdmin):
             },
         ),
     ]
+
     def platform_display(self, obj):
         return obj.get_platform_display()
 
@@ -138,30 +141,6 @@ class ChessPuzzleAdmin(django.contrib.admin.ModelAdmin):
     ordering = ["platform"]
 
 
-class GameScreenshotInline(django.contrib.admin.TabularInline):
-    """Инлайн для скриншотов партии"""
-
-    def preview(self, obj):
-        if obj.image:
-            return django.utils.html.format_html(
-                '<img src="{}" style="max-height: 100px;" />',
-                obj.image.url,
-            )
-
-        return "-"
-
-    preview.short_description = "Предпросмотр"
-
-    model = chess.models.GameScreenshot
-    extra = 1
-    fields = [
-        chess.models.GameScreenshot.image.field.name,
-        chess.models.GameScreenshot.caption.field.name,
-        chess.models.GameScreenshot.order.field.name,
-    ]
-    readonly_fields = [preview.__name__]
-
-
 @django.contrib.admin.register(chess.models.SpecialGame)
 class SpecialGameAdmin(django.contrib.admin.ModelAdmin):
     def platform_display(self, obj):
@@ -193,6 +172,8 @@ class SpecialGameAdmin(django.contrib.admin.ModelAdmin):
         time_control_display.__name__,
         result_display.__name__,
         chess.models.SpecialGame.my_rating.field.name,
+        chess.models.SpecialGame.rating_delta.field.name,
+        chess.models.SpecialGame.ready_to_publish.field.name,
         chess.models.SpecialGame.is_featured.field.name,
         chess.models.SpecialGame.show_on_home.field.name,
         chess.models.SpecialGame.order.field.name,
@@ -201,6 +182,7 @@ class SpecialGameAdmin(django.contrib.admin.ModelAdmin):
         chess.models.SpecialGame.platform.field.name,
         chess.models.SpecialGame.time_control.field.name,
         chess.models.SpecialGame.result.field.name,
+        chess.models.SpecialGame.ready_to_publish.field.name,
         chess.models.SpecialGame.is_featured.field.name,
         chess.models.SpecialGame.show_on_home.field.name,
     ]
@@ -209,18 +191,21 @@ class SpecialGameAdmin(django.contrib.admin.ModelAdmin):
         chess.models.SpecialGame.opponent.field.name,
         chess.models.SpecialGame.opening.field.name,
         chess.models.SpecialGame.description.field.name,
+        chess.models.SpecialGame.lichess_id.field.name,
     ]
     list_editable = [
+        chess.models.SpecialGame.ready_to_publish.field.name,
         chess.models.SpecialGame.is_featured.field.name,
         chess.models.SpecialGame.show_on_home.field.name,
         chess.models.SpecialGame.order.field.name,
     ]
     prepopulated_fields = {"slug": [chess.models.SpecialGame.title.field.name]}
     readonly_fields = [
+        chess.models.SpecialGame.description_status.field.name,
+        chess.models.SpecialGame.description_error.field.name,
         chess.models.SpecialGame.created_at.field.name,
         chess.models.SpecialGame.updated_at.field.name,
     ]
-    inlines = [GameScreenshotInline]
 
     fieldsets = [
         (
@@ -233,8 +218,10 @@ class SpecialGameAdmin(django.contrib.admin.ModelAdmin):
                     chess.models.SpecialGame.opponent.field.name,
                     chess.models.SpecialGame.opponent_rating.field.name,
                     chess.models.SpecialGame.my_rating.field.name,
+                    chess.models.SpecialGame.rating_delta.field.name,
                     chess.models.SpecialGame.result.field.name,
                     chess.models.SpecialGame.game_url.field.name,
+                    chess.models.SpecialGame.lichess_id.field.name,
                 ],
             },
         ),
@@ -254,10 +241,18 @@ class SpecialGameAdmin(django.contrib.admin.ModelAdmin):
         (
             "Описание и медиа",
             {
+                "description": (
+                    "GigaChat вызывается только если описание пустое. "
+                    "При сохранении партии с текстом генерация не "
+                    "запускается повторно."
+                ),
                 "fields": [
                     chess.models.SpecialGame.description.field.name,
+                    chess.models.SpecialGame.description_status.field.name,
+                    chess.models.SpecialGame.description_error.field.name,
                     chess.models.SpecialGame.pgn.field.name,
                     chess.models.SpecialGame.main_image.field.name,
+                    chess.models.SpecialGame.board_thumb.field.name,
                 ],
             },
         ),
@@ -265,6 +260,7 @@ class SpecialGameAdmin(django.contrib.admin.ModelAdmin):
             "Отображение",
             {
                 "fields": [
+                    chess.models.SpecialGame.ready_to_publish.field.name,
                     chess.models.SpecialGame.is_featured.field.name,
                     chess.models.SpecialGame.show_on_home.field.name,
                     chess.models.SpecialGame.order.field.name,
@@ -282,6 +278,65 @@ class SpecialGameAdmin(django.contrib.admin.ModelAdmin):
             },
         ),
     ]
+
+    def get_changeform_initial_data(self, request):
+        initial = super().get_changeform_initial_data(request)
+        initial[chess.models.SpecialGame.ready_to_publish.field.name] = True
+        return initial
+
+    def save_model(self, request, obj, form, change):
+        is_full_form = (
+            chess.models.SpecialGame.title.field.name in form.fields
+            and chess.models.SpecialGame.ready_to_publish.field.name
+            in form.fields
+        )
+        if is_full_form:
+            obj.ready_to_publish = True
+
+        super().save_model(request, obj, form, change)
+
+        if not is_full_form:
+            return
+
+        self._enqueue_gigachat_if_description_empty(request, obj, form)
+
+    def _submitted_description(self, obj, form):
+        cleaned = getattr(form, "cleaned_data", None) or {}
+        if "description" in cleaned:
+            return (cleaned.get("description") or "").strip()
+
+        return (obj.description or "").strip()
+
+    def _enqueue_gigachat_if_description_empty(self, request, obj, form):
+        if self._submitted_description(obj, form):
+            return
+
+        pending = chess.models.SpecialGame.DescriptionStatus.PENDING
+        running = chess.models.SpecialGame.DescriptionStatus.RUNNING
+        if obj.description_status in {pending, running}:
+            return
+
+        try:
+            quotas = chess.description_quota.reserve_ai_description_quota(
+                request.user,
+            )
+        except chess.description_quota.AiDescriptionQuotaExceeded as exc:
+            django.contrib.messages.error(request, exc.message)
+            return
+
+        if chess.tasks.schedule_description_generation(
+            obj,
+            quota_user_id=request.user.pk,
+        ):
+            chess.description_quota.notify_ai_description_enqueued(
+                request,
+                obj,
+                quotas=quotas,
+            )
+            django.contrib.messages.info(
+                request,
+                "Описание пустое — поставлено в очередь GigaChat.",
+            )
 
 
 @django.contrib.admin.register(chess.models.RatingHistory)
@@ -343,6 +398,7 @@ class RatingHistoryAdmin(django.contrib.admin.ModelAdmin):
                     chess.models.RatingHistory.notes.field.name,
                 ],
             )
+
         return readonly
 
     fieldsets = [

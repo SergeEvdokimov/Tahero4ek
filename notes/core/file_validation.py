@@ -58,7 +58,10 @@ def validate_upload_content(uploaded_file):
             f"Формат .{extension} не поддерживается.",
         )
 
-    header = _read_header(uploaded_file, max(len(signature) for signature in signatures))
+    header = _read_header(
+        uploaded_file,
+        max(len(signature) for signature in signatures),
+    )
     if not any(header.startswith(signature) for signature in signatures):
         raise django.core.exceptions.ValidationError(
             "Содержимое файла не соответствует расширению. "

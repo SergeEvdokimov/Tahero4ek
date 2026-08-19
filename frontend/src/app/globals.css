@@ -1,0 +1,79 @@
+@import "@fontsource-variable/manrope/wght.css";
+
+:root {
+  /* Color */
+  --bg: #ffffff;
+  --fg: #0a0a0a;
+  --muted: #5c5c5c;
+  --line: #e6e6e6;
+  --soft: #f5f5f5;
+  --soft-2: #fafafa;
+  --accent: #c8c8c8;
+  --surface-inverse: #111111;
+  --surface-inverse-fg: #f5f5f5;
+
+  /* Shape */
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-lg: 18px;
+
+  /* Layout */
+  --page-max: 1120px;
+  --page-pad: clamp(1rem, 3.5vw, 1.5rem);
+
+  /* Motion */
+  --ease: 0.15s ease;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+body {
+  overflow-x: clip;
+  min-width: 0;
+  font-family: "Manrope Variable", system-ui, sans-serif;
+  font-optical-sizing: auto;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+@media (max-width: 480px) {
+  :root {
+    --page-pad: 1rem;
+  }
+}

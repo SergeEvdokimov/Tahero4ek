@@ -7,6 +7,7 @@ import django.test
 import django.urls
 
 import core.test_utils
+import download.tests.helpers as download_test_helpers
 import experience.models
 
 
@@ -25,9 +26,13 @@ class DownloadURLTests(django.test.TestCase):
         )
         self.assertEqual(url, "/download/experience-document/1/")
 
-    def test_url_access_nonexistent_document(self):
-        """Тест доступности несуществующего документа"""
+    def test_url_access_nonexistent_document_requires_token(self):
+        """Без токена — 403; с токеном для несуществующего id — 404."""
         response = self.client.get("/download/experience-document/999/")
+        self.assertEqual(response.status_code, 403)
+        response = self.client.get(
+            download_test_helpers.download_url(999),
+        )
         self.assertEqual(response.status_code, 404)
 
 
@@ -59,11 +64,9 @@ class DownloadResponseTests(django.test.TestCase):
         )
         self.created_files.append(document.document_file.path)
 
-        url = django.urls.reverse(
-            "download:download_experience_document",
-            args=[document.id],
+        response = self.client.get(
+            download_test_helpers.download_url(document.id),
         )
-        response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("attachment", response["Content-Disposition"])

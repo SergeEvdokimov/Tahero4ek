@@ -1,0 +1,17 @@
+{% load i18n %}
+
+{{ wizard.management_form }}
+
+<div class="tf-fields">
+  {% for field in wizard.form %}
+  <div class="tf-field{% if field.errors %} has-error{% endif %}">
+    {% if field.field.widget.input_type != "hidden" %}
+    <label class="tf-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {% endif %}
+    {{ field }}
+    {% if field.help_text %}
+    <p class="tf-help">{{ field.help_text }}</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>

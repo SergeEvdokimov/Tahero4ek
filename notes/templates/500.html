@@ -1,0 +1,57 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>500</title>
+    <link rel="stylesheet" href="{% static 'css/status.css' %}">
+    <link rel="icon" href="{% static 'img/favicon.ico' %}">
+  </head>
+  <body>
+    <div class="status-page">
+      {% include "includes/status_header.html" %}
+      <main class="status-main">
+        <div class="status-content">
+          <p class="status-code">500</p>
+          <h1 class="status-title">Back-end уволился</h1>
+          <p class="status-lead">
+            На сервере что-то пошло не так. Можно обновить страницу или
+            вернуться на главную — обычно это быстро проходит.
+          </p>
+          <div class="status-actions">
+            <a class="status-btn-primary" href="{{ request_path|default:'/' }}">
+              Попробовать снова
+            </a>
+            <a class="status-btn-ghost" href="/">На главную</a>
+            <button class="status-btn-ghost" type="button" id="status-back">
+              Назад
+            </button>
+          </div>
+          <div class="status-divider">
+            <span class="status-divider-icon" aria-hidden="true">♛</span>
+          </div>
+          <p class="status-note">
+            Ошибка 500 — сервер споткнулся, маршрут ещё на месте.
+          </p>
+        </div>
+        <div class="status-art">
+          {% include "includes/broken_queen_illustration.html" %}
+        </div>
+      </main>
+    </div>
+    <script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+      (function () {
+        var back = document.getElementById("status-back");
+        if (!back) return;
+        back.addEventListener("click", function () {
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            window.location.href = "/";
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

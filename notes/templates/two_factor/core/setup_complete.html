@@ -1,0 +1,19 @@
+{% extends "two_factor/_base_focus.html" %}
+{% load i18n %}
+
+{% block title %}2FA включена · Serge Evdokimov{% endblock %}
+
+{% block tf_content %}
+<div class="tf-card-header">
+  <p class="tf-kicker tf-kicker-ok">Готово</p>
+  <h1 class="tf-title">2FA включена</h1>
+  <p class="tf-subtitle">
+    Двухфакторная аутентификация успешно настроена. Дальше вход в admin потребует код из приложения.
+  </p>
+</div>
+
+<div class="tf-actions">
+  <a href="{% url 'admin:index' %}" class="tf-btn tf-btn-primary">Перейти в admin</a>
+  <a href="{% url 'two_factor:profile' %}" class="tf-btn tf-btn-secondary">Настройки безопасности</a>
+</div>
+{% endblock %}

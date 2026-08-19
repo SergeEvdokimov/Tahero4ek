@@ -1,0 +1,509 @@
+.page {
+  max-width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 0.35rem var(--page-pad) clamp(2rem, 5vw, 3rem);
+  min-width: 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(250px, 300px) minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 2rem);
+  align-items: start;
+}
+
+.sidebar {
+  position: sticky;
+  top: 4.75rem;
+  align-self: start;
+}
+
+.back {
+  display: inline-flex;
+  margin-bottom: 0.7rem;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.back:hover {
+  color: var(--fg);
+}
+
+.eyebrow {
+  margin: 0 0 0.3rem;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.45rem, 3vw, 1.95rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+}
+
+.lead {
+  margin: 0 0 0.95rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.filterGroup + .filterGroup {
+  margin-top: 0.75rem;
+}
+
+.filterLabel {
+  display: block;
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.searchWrap {
+  position: relative;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 0.95rem;
+  pointer-events: none;
+}
+
+.searchClear {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.7rem;
+  height: 1.7rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.searchClear:hover {
+  background: var(--soft);
+  color: var(--fg);
+}
+
+.searchInput,
+.select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--fg);
+  font-size: 0.88rem;
+}
+
+.searchInput {
+  padding: 0.45rem 2.1rem 0.45rem 2rem;
+}
+
+.select {
+  padding: 0.4rem 0.65rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.chip,
+.chipActive {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0.2rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--fg);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--soft);
+}
+
+.chipActive {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: #fff;
+}
+
+.btnRow {
+  display: grid;
+  margin-top: 0.9rem;
+}
+
+.btnGhost,
+.btnGhostWide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.86rem;
+  border: 1px solid #d0d0d0;
+  cursor: pointer;
+  background: #fff;
+  color: var(--fg);
+}
+
+.btnGhost:hover,
+.btnGhostWide:hover {
+  background: var(--soft);
+}
+
+.btnGhostWide {
+  min-width: 9rem;
+}
+
+.main {
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+  flex-wrap: wrap;
+}
+
+.toolbarLeft {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.found {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.found strong {
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.activeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.activeLabel {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.activeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 28px;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--soft-2);
+  color: var(--fg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.activeChip span {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.clearAll {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.clearAll:hover {
+  color: var(--fg);
+}
+
+.toolbarSort {
+  display: grid;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+.toolbarSort span {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.toolbarSort select {
+  min-height: 38px;
+  min-width: 11rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.35rem 0.6rem;
+  background: #fff;
+  color: var(--fg);
+  font-size: 0.86rem;
+}
+
+.gameList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.gameCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  gap: 0.9rem;
+  align-items: stretch;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color var(--ease), background var(--ease);
+}
+
+.gameCard:hover {
+  border-color: #cfcfcf;
+  background: var(--soft-2);
+}
+
+.gameBody {
+  min-width: 0;
+}
+
+.gameTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.45rem;
+}
+
+.resultBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.badgeWin {
+  color: #146c2e;
+  background: #eaf7ee;
+}
+
+.badgeLoss {
+  color: #9b1c1c;
+  background: #fdecec;
+}
+
+.badgeDraw {
+  color: #5c5c5c;
+  background: #efefef;
+}
+
+.badgeNeutral {
+  color: var(--muted);
+  background: var(--soft);
+}
+
+.gameWhen {
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.gameTitle {
+  margin: 0 0 0.25rem;
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.gameMeta {
+  margin: 0 0 0.55rem;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.gameStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.gameStats strong {
+  color: var(--fg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gameThumb {
+  width: 88px;
+  align-self: center;
+}
+
+.pager {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 1.35rem;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.25rem;
+}
+
+.loadError {
+  margin: 0;
+  color: #b42318;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.btnGhostWide:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.pagerPages {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.pageBtn,
+.pageBtnActive,
+.pageBtnDisabled {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 0.35rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--fg);
+  background: #fff;
+}
+
+.pageBtn:hover {
+  background: var(--soft);
+}
+
+.pageBtnActive {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: #fff;
+}
+
+.pageBtnDisabled {
+  color: #b0b0b0;
+  background: var(--soft-2);
+}
+
+.pageEllipsis {
+  min-width: 1.25rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty {
+  margin: 1.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 920px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .gameCard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gameThumb {
+    width: 72px;
+    justify-self: start;
+  }
+
+  .gameTop {
+    flex-wrap: wrap;
+  }
+
+  .btnRow {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbarSort {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .toolbarSort select {
+    width: 100%;
+  }
+}

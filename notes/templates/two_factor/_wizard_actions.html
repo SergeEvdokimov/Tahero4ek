@@ -1,0 +1,27 @@
+{% load i18n %}
+
+<div class="tf-actions{% if wizard.steps.prev %} tf-actions-split{% endif %}">
+  {# Primary first in DOM so Enter submits the token, not «Назад». #}
+  <button type="submit" class="tf-btn tf-btn-primary">
+    {% if wizard.steps.current == "token" or wizard.steps.current == "backup" %}
+    Войти
+    {% elif wizard.steps.current == "auth" %}
+    Далее
+    {% else %}
+    Далее
+    {% endif %}
+  </button>
+
+  {% if wizard.steps.prev %}
+  <button
+    name="wizard_goto_step"
+    type="submit"
+    value="{{ wizard.steps.prev }}"
+    class="tf-btn tf-btn-secondary"
+  >Назад</button>
+  {% endif %}
+
+  {% if cancel_url %}
+  <a href="{{ cancel_url }}" class="tf-btn tf-btn-link">Отмена</a>
+  {% endif %}
+</div>

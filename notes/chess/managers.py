@@ -55,6 +55,7 @@ class SpecialGameManager(django.db.models.Manager):
             self.get_queryset()
             .filter(
                 show_on_home=True,
+                ready_to_publish=True,
             )
             .only(
                 chess.models.SpecialGame.title.field.name,
@@ -69,6 +70,11 @@ class SpecialGameManager(django.db.models.Manager):
                 chess.models.SpecialGame.game_url.field.name,
                 chess.models.SpecialGame.date_played.field.name,
                 chess.models.SpecialGame.slug.field.name,
+                chess.models.SpecialGame.board_thumb.field.name,
+                chess.models.SpecialGame.main_image.field.name,
+                chess.models.SpecialGame.my_rating.field.name,
+                chess.models.SpecialGame.opponent_rating.field.name,
+                chess.models.SpecialGame.moves.field.name,
             )
             .order_by(f"-{chess.models.SpecialGame.date_played.field.name}")[
                 :3

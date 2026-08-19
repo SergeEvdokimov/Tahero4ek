@@ -1,6 +1,9 @@
-__all__ = ["ChessRating", "ChessPuzzle", "SpecialGame", "GameScreenshot"]
-
-import pathlib
+__all__ = [
+    "ChessRating",
+    "ChessPuzzle",
+    "SpecialGame",
+    "default_game_title",
+]
 
 import django.core.validators
 import django.db.models
@@ -8,6 +11,28 @@ import django.utils.text
 import django.utils.timezone
 
 import chess.managers
+
+_RESULT_TITLE_LABELS = {
+    "win": "победа",
+    "loss": "поражение",
+    "draw": "ничья",
+}
+
+
+def default_game_title(*, opponent="", opening="", result=""):
+    """Fallback title so SpecialGame rows are never left unnamed."""
+    opponent = (opponent or "").strip() or "соперник"
+    opening = (opening or "").strip()
+    result_label = _RESULT_TITLE_LABELS.get((result or "").strip().lower(), "")
+    if opening:
+        title = f"{opening} vs {opponent}"
+    else:
+        title = f"Партия vs {opponent}"
+
+    if result_label:
+        title = f"{title} ({result_label})"
+
+    return title[:200]
 
 
 class ChessRating(django.db.models.Model):
@@ -130,9 +155,7 @@ class ChessRating(django.db.models.Model):
             )
         else:
             event_type = "practice"
-            notes = (
-                f"Рейтинг изменился с {previous_rating} на {self.rating}"
-            )
+            notes = f"Рейтинг изменился с {previous_rating} на {self.rating}"
 
         return RatingHistory.objects.create(
             platform=self.platform,
@@ -213,10 +236,8 @@ class ChessPuzzle(django.db.models.Model):
 
 
 def game_screenshot_path(instance, filename):
-    """Путь для сохранения скриншотов партий"""
-    ext = filename.split(".")[-1]
-    filename = f"screenshot_{instance.game.id}_{instance.order}.{ext}"
-    return pathlib.Path("chess/games/screenshots/") / filename
+    """Kept for historical migrations (0001_initial); model removed in 0008."""
+    return f"chess/games/screenshots/{filename}"
 
 
 class SpecialGame(django.db.models.Model):
@@ -229,12 +250,39 @@ class SpecialGame(django.db.models.Model):
         LOSS = "loss", "Поражение"
         DRAW = "draw", "Ничья"
 
-    title = django.db.models.CharField("Название партии", max_length=200)
+    class DescriptionStatus(django.db.models.TextChoices):
+        NONE = "none", "Нет"
+        PENDING = "pending", "В очереди"
+        RUNNING = "running", "Генерируется"
+        DONE = "done", "Готово"
+        FAILED = "failed", "Ошибка"
+
+    title = django.db.models.CharField(
+        "Название партии",
+        max_length=200,
+        help_text="Если оставить пустым, подставится дебют и соперник.",
+    )
     slug = django.db.models.SlugField(
         "Slug",
         max_length=200,
         unique=True,
         help_text="Уникальный идентификатор для URL",
+    )
+    lichess_id = django.db.models.CharField(
+        "Lichess ID",
+        max_length=16,
+        blank=True,
+        default="",
+        db_index=True,
+        help_text="ID партии на Lichess (уникален, если задан).",
+    )
+    rating_delta = django.db.models.IntegerField(
+        "Δ рейтинга",
+        null=True,
+        blank=True,
+        help_text=(
+            "Изменение рейтинга по партии " "(из PGN White/BlackRatingDiff)."
+        ),
     )
 
     # Основная информация
@@ -280,7 +328,27 @@ class SpecialGame(django.db.models.Model):
         blank=True,
         help_text="PGN запись партии в стандартном формате",
     )
-    description = django.db.models.TextField("Описание партии", blank=True)
+    description = django.db.models.TextField(
+        "Описание партии",
+        blank=True,
+        help_text=(
+            "Если поле пустое, при сохранении карточки описание "
+            "поставится в очередь GigaChat. Уже заполненный текст "
+            "не перезаписывается."
+        ),
+    )
+    description_status = django.db.models.CharField(
+        "Статус AI-описания",
+        max_length=16,
+        choices=DescriptionStatus.choices,
+        default=DescriptionStatus.NONE,
+    )
+    description_error = django.db.models.CharField(
+        "Ошибка AI-описания",
+        max_length=250,
+        blank=True,
+        default="",
+    )
     opening = django.db.models.CharField("Дебют", max_length=100, blank=True)
     moves = django.db.models.IntegerField(
         "Количество ходов",
@@ -315,12 +383,29 @@ class SpecialGame(django.db.models.Model):
         null=True,
         blank=True,
     )
+    board_thumb = django.db.models.ImageField(
+        "Превью доски (Lichess)",
+        upload_to="chess/games/thumbs/",
+        null=True,
+        blank=True,
+        help_text=(
+            "Кеш thumbnail с Lichess. "
+            "Можно заполнить командой sync_lichess_board_thumbs."
+        ),
+    )
 
     # Флаги
     is_featured = django.db.models.BooleanField("Избранная", default=False)
     show_on_home = django.db.models.BooleanField(
         "Показывать на главной",
         default=False,
+    )
+    ready_to_publish = django.db.models.BooleanField(
+        "Готово к публикации",
+        default=False,
+        help_text=(
+            "Если выключено — партия скрыта из публичного архива и витрин."
+        ),
     )
     order = django.db.models.IntegerField("Порядок отображения", default=0)
 
@@ -350,15 +435,33 @@ class SpecialGame(django.db.models.Model):
         ordering = ["-date_played", "order"]
         indexes = [
             django.db.models.Index(fields=["is_featured", "show_on_home"]),
+            django.db.models.Index(
+                fields=["ready_to_publish", "-date_played"],
+            ),
             django.db.models.Index(fields=["-date_played"]),
+        ]
+        constraints = [
+            django.db.models.UniqueConstraint(
+                fields=["lichess_id"],
+                condition=~django.db.models.Q(lichess_id=""),
+                name="specialgame_lichess_id_unique_when_set",
+            ),
         ]
 
     def __str__(self):
-        return self.title
+        return self.title or self.lichess_id or self.slug or f"Game #{self.pk}"
 
     def save(self, *args, **kwargs):
+        if not (self.title or "").strip():
+            self.title = default_game_title(
+                opponent=self.opponent,
+                opening=self.opening,
+                result=self.result,
+            )
+
         if not self.slug:
-            self.slug = django.utils.text.slugify(self.title)
+            base = self.title.strip() or self.lichess_id or "game"
+            self.slug = django.utils.text.slugify(base)[:200] or "game"
 
         self.full_clean()
         super().save(*args, **kwargs)
@@ -379,38 +482,6 @@ class SpecialGame(django.db.models.Model):
             return self.description
 
         return ""
-
-
-class GameScreenshot(django.db.models.Model):
-    """Скриншоты для особых партий"""
-
-    game = django.db.models.ForeignKey(
-        SpecialGame,
-        on_delete=django.db.models.CASCADE,
-        related_name="screenshots",
-        verbose_name="Партия",
-    )
-
-    image = django.db.models.ImageField(
-        "Скриншот",
-        upload_to=game_screenshot_path,
-    )
-
-    caption = django.db.models.CharField("Подпись", max_length=200, blank=True)
-    order = django.db.models.IntegerField("Порядок", default=0)
-
-    created_at = django.db.models.DateTimeField(
-        "Дата создания",
-        auto_now_add=True,
-    )
-
-    class Meta:
-        verbose_name = "Скриншот партии"
-        verbose_name_plural = "Скриншоты партий"
-        ordering = ["order", "created_at"]
-
-    def __str__(self):
-        return f"Скриншот для {self.game.title}"
 
 
 class RatingHistory(django.db.models.Model):

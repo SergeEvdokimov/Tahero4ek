@@ -29,7 +29,10 @@ _JSON_SCRIPT_ESCAPES = {
 @register.filter
 def json_dumps(value):
     """JSON для inline <script>: экранирует </script> и HTML-символы."""
-    json_str = json.dumps(value, cls=django.core.serializers.json.DjangoJSONEncoder)
+    json_str = json.dumps(
+        value,
+        cls=django.core.serializers.json.DjangoJSONEncoder,
+    )
     json_str = json_str.translate(_JSON_SCRIPT_ESCAPES)
     return django.utils.safestring.mark_safe(json_str)
 
@@ -152,12 +155,13 @@ def get_lichess_id(value):
 
         game_id = parts[0]
 
-        # СТРОГАЯ валидация ID игры Lichess
-        # Lichess ID: только буквы и цифры, 8-12 символов
+        # Lichess game IDs are exactly 8 alphanumeric chars.
+        # Longer first segments (e.g. id + opaque suffix in a pasted URL)
+        # still start with the real game id.
         if not re.match(r"^[a-zA-Z0-9]{8,12}$", game_id):
             return ""
 
-        return game_id
+        return game_id[:8]
 
     except Exception:
         return ""

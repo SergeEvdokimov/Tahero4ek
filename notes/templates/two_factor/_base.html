@@ -1,0 +1,51 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0b0b">
+    <title>{% block title %}Вход · Serge Evdokimov{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="{% static 'css/two_factor_auth.css' %}">
+    {% block two_factor_extra_css %}{% endblock %}
+
+    <link rel="icon" type="image" href="{% static 'img/favicon.ico' %}" sizes="96x96">
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+    <link rel="shortcut icon" href="{% static 'img/favicon.ico' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}">
+  </head>
+  <body class="tf-body">
+    {% block tf_toast %}{% endblock %}
+    <div class="tf-page">
+      <header class="tf-top">
+        <a class="tf-brand" href="/">SergeEvdokimov</a>
+        <span class="tf-top-label">Admin</span>
+      </header>
+
+      <main class="tf-focus">
+        <div class="tf-card{% block tf_card_class %}{% endblock %}">
+          {% block content %}
+          {% block content_wrapper %}
+          {% block tf_content %}{% endblock %}
+          {% endblock %}
+          {% endblock %}
+        </div>
+      </main>
+
+      {% block tf_footer %}
+      <footer class="tf-foot">
+        <p>Только для staff · вход защищён 2FA</p>
+      </footer>
+      {% endblock %}
+    </div>
+    {% block extra_media %}{% endblock %}
+  </body>
+</html>

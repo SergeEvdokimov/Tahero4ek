@@ -6,11 +6,12 @@ import django.contrib.auth
 import django.contrib.auth.models
 import django.core.cache
 import django.test
+from django.test import override_settings, RequestFactory
 import django.urls
-from django.test import RequestFactory, override_settings
-
-import core.test_utils
 import two_factor.signals
+
+import core.signals
+import core.test_utils
 
 _TEST_AUTH_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
 
@@ -66,13 +67,13 @@ class AdminTwoFactorTests(django.test.TestCase):
 
         self.assertEqual(response.status_code, 200)
 
-    @unittest.mock.patch("core.telegram_notify.send_telegram_message")
+    @unittest.mock.patch("core.telegram_notify.schedule_telegram_message")
     def test_password_login_does_not_send_success_telegram(self, send_mock):
         self.client.login(username="admin_2fa_user", password="pass12345")
 
         send_mock.assert_not_called()
 
-    @unittest.mock.patch("core.telegram_notify.send_telegram_message")
+    @unittest.mock.patch("core.telegram_notify.schedule_telegram_message")
     def test_staff_verified_login_sends_telegram_alert(self, send_mock):
         send_mock.return_value = True
         device = core.test_utils.otp_login_client(self.client, self.staff_user)
@@ -92,8 +93,11 @@ class AdminTwoFactorTests(django.test.TestCase):
         self.assertIn("admin_2fa_user", message)
         self.assertIn("2FA подтверждён", message)
 
-    @unittest.mock.patch("core.telegram_notify.send_telegram_message")
-    def test_login_brute_force_sends_telegram_after_three_failures(self, send_mock):
+    @unittest.mock.patch("core.telegram_notify.schedule_telegram_message")
+    def test_login_brute_force_sends_telegram_after_three_failures(
+        self,
+        send_mock,
+    ):
         send_mock.return_value = True
         request_factory = RequestFactory()
 
@@ -110,8 +114,11 @@ class AdminTwoFactorTests(django.test.TestCase):
         self.assertIn("подбор пароля", message)
         self.assertIn("admin_2fa_user", message)
 
-    @unittest.mock.patch("core.telegram_notify.send_telegram_message")
-    def test_regular_user_verified_does_not_send_staff_telegram_alert(self, send_mock):
+    @unittest.mock.patch("core.telegram_notify.schedule_telegram_message")
+    def test_regular_user_verified_does_not_send_staff_telegram_alert(
+        self,
+        send_mock,
+    ):
         regular_user = django.contrib.auth.models.User.objects.create_user(
             username="regular_2fa_user",
             password="pass12345",
@@ -128,3 +135,20 @@ class AdminTwoFactorTests(django.test.TestCase):
         )
 
         send_mock.assert_not_called()
+
+    @unittest.mock.patch("core.telegram_notify.schedule_telegram_message")
+    def test_staff_otp_failure_sends_telegram_after_three_failures(
+        self,
+        send_mock,
+    ):
+        send_mock.return_value = True
+        request_factory = RequestFactory()
+
+        for _attempt in range(3):
+            request = request_factory.post("/account/login/")
+            core.signals.notify_staff_otp_failure(request, self.staff_user)
+
+        send_mock.assert_called_once()
+        message = send_mock.call_args.args[0]
+        self.assertIn("подбор 2FA", message)
+        self.assertIn("admin_2fa_user", message)

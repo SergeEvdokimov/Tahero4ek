@@ -10,5 +10,6 @@ exclude = '''
   | build
   | dist
   | media
+  | private_media
   )/
 '''

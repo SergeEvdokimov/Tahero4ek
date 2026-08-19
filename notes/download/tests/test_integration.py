@@ -4,9 +4,9 @@ import pathlib
 
 import django.core.files.uploadedfile
 import django.test
-from django.urls import reverse
 
 import core.test_utils
+import download.tests.helpers as download_test_helpers
 import experience.models
 
 
@@ -38,11 +38,9 @@ class DownloadIntegrationTests(django.test.TestCase):
         )
         self.created_files.append(document.document_file.path)
 
-        url = reverse(
-            "download:download_experience_document",
-            args=[document.id],
+        response = self.client.get(
+            download_test_helpers.download_url(document.id),
         )
-        response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("attachment", response["Content-Disposition"])

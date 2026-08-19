@@ -14,8 +14,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -207,8 +207,13 @@ marimo/_lsp/
 __marimo__/
 
 media/
+private_media/
+notes/static/
 uploads/
 logs/
+
+# Host cron smoke-test scratch files
+scripts/tests/_tmp_*
 
 # Local ops / audit notes — keep out of public git
 CURSOR.md
@@ -218,11 +223,17 @@ docs/SECURITY_AUDIT_*.md
 .cursor/skills/_cybersec-src/
 
 # Local-only data dumps and audit tooling
+backups/
 notes/fixtures/
 notes/tools/security_reaudit.py
-# Server-local deploy paths (never commit the real file)
+# Server-local deploy paths (never commit the real file; keep .deploy.env.example in git)
 .deploy.env
-.deploy.env.example
+docker/nginx/runtime.conf
 
 # Local security policy draft (use GitHub Security tab / private notes for prod)
 SECURITY.md
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/

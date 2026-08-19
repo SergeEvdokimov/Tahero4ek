@@ -7,6 +7,7 @@ import django.test
 import django.urls
 
 import core.test_utils
+import download.tests.helpers as download_test_helpers
 import experience.models
 
 
@@ -40,15 +41,58 @@ class DownloadExperienceDocumentTests(django.test.TestCase):
         )
         self.created_files.append(document.document_file.path)
 
-        url = django.urls.reverse(
-            "download:download_experience_document",
-            args=[document.id],
+        response = self.client.get(
+            download_test_helpers.download_url(document.id),
         )
-        response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("attachment", response["Content-Disposition"])
         self.assertIn(".pdf", response["Content-Disposition"])
+
+    def test_view_experience_document_inline_pdf(self):
+        """Тест открытия PDF inline via /view/ path"""
+        test_file = django.core.files.uploadedfile.SimpleUploadedFile(
+            "test.pdf",
+            core.test_utils.MINIMAL_PDF_BYTES,
+            content_type="application/pdf",
+        )
+
+        document = experience.models.ExperienceDocument.objects.create(
+            experience=self.experience,
+            title="Test PDF Document",
+            document_file=test_file,
+        )
+        self.created_files.append(document.document_file.path)
+
+        response = self.client.get(
+            download_test_helpers.download_url(document.id, inline=True),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertEqual(response["Content-Disposition"], "inline")
+        self.assertNotIn("attachment", response["Content-Disposition"])
+
+    def test_view_experience_document_inline_query_param(self):
+        """Legacy ?inline=1 still opens PDF inline"""
+        test_file = django.core.files.uploadedfile.SimpleUploadedFile(
+            "test.pdf",
+            core.test_utils.MINIMAL_PDF_BYTES,
+            content_type="application/pdf",
+        )
+
+        document = experience.models.ExperienceDocument.objects.create(
+            experience=self.experience,
+            title="Test PDF Document",
+            document_file=test_file,
+        )
+        self.created_files.append(document.document_file.path)
+
+        url = download_test_helpers.download_url(document.id) + "&inline=1"
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Disposition"], "inline")
 
     def test_download_experience_document_success_image(self):
         """Тест успешного скачивания изображения"""
@@ -65,15 +109,44 @@ class DownloadExperienceDocumentTests(django.test.TestCase):
         )
         self.created_files.append(document.document_file.path)
 
-        url = django.urls.reverse(
-            "download:download_experience_document",
-            args=[document.id],
+        response = self.client.get(
+            download_test_helpers.download_url(document.id),
         )
-        response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("attachment", response["Content-Disposition"])
         self.assertIn(".png", response["Content-Disposition"])
+
+    def test_download_inactive_experience_document_404(self):
+        test_file = django.core.files.uploadedfile.SimpleUploadedFile(
+            "secret.pdf",
+            core.test_utils.MINIMAL_PDF_BYTES,
+            content_type="application/pdf",
+        )
+        hidden = experience.models.Experience.objects.create(
+            title="Hidden",
+            company="Corp",
+            start_date="2020-01-01",
+            is_active=False,
+        )
+        document = experience.models.ExperienceDocument.objects.create(
+            experience=hidden,
+            title="Secret Doc",
+            document_file=test_file,
+        )
+        self.created_files.append(document.document_file.path)
+
+        for inline in (False, True):
+            with self.subTest(inline=inline):
+                response = self.client.get(
+                    download_test_helpers.download_url(
+                        document.id,
+                        inline=inline,
+                    ),
+                )
+                self.assertEqual(response.status_code, 404)
+                body = response.content.decode()
+                self.assertIn("Ошибка при загрузке документа", body)
 
     @classmethod
     def tearDown(cls):

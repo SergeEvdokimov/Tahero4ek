@@ -1,0 +1,71 @@
+{% extends "two_factor/_base_focus.html" %}
+{% load i18n %}
+
+{% block title %}Настройка 2FA · Serge Evdokimov{% endblock %}
+
+{% block extra_media %}
+  {{ form.media }}
+{% endblock %}
+
+{% block tf_content %}
+<div class="tf-card-header">
+  <p class="tf-kicker">Безопасность</p>
+  <h1 class="tf-title">
+    {% if wizard.steps.current == "welcome" %}
+    Настройка 2FA
+    {% elif wizard.steps.current == "method" %}
+    Метод аутентификации
+    {% elif wizard.steps.current == "generator" %}
+    Приложение-аутентификатор
+    {% else %}
+    {% trans "Enable Two-Factor Authentication" %}
+    {% endif %}
+  </h1>
+  <p class="tf-subtitle">
+    {% if wizard.steps.current == "welcome" %}
+    Следующий шаг усилит защиту входа в admin: потребуется одноразовый код.
+    {% elif wizard.steps.current == "method" %}
+    Выберите способ получения одноразовых кодов.
+    {% elif wizard.steps.current == "generator" %}
+    Отсканируйте QR-код в Google Authenticator, Authy или другом TOTP-приложении.
+    Затем введите код из приложения.
+    {% elif wizard.steps.current == "validation" %}
+    {% if challenge_succeeded %}
+    Введите код, который вы получили.
+    {% else %}
+    Не удалось подтвердить выбранный метод. Вернитесь назад и проверьте данные.
+    {% endif %}
+    {% elif wizard.steps.current == "sms" %}
+    Укажите номер телефона для SMS-кодов.
+    {% elif wizard.steps.current == "call" %}
+    Укажите номер телефона для голосового вызова.
+    {% elif wizard.steps.current == "yubikey" %}
+    Вставьте YubiKey и введите сгенерированный токен.
+    {% endif %}
+  </p>
+</div>
+
+{% if wizard.steps.current == "generator" %}
+<div class="tf-qr">
+  <img src="{{ QR_URL }}" alt="QR Code" class="tf-qr-image">
+  {% if secret_key %}
+  <p class="tf-secret">
+    Секрет TOTP:
+    <a href="{{ otpauth_url }}" class="tf-secret-link">{{ secret_key }}</a>
+  </p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if wizard.steps.current == "validation" and not challenge_succeeded %}
+<div class="tf-alert tf-alert-error" role="alert">
+  Проверьте введённые данные или выберите другой метод.
+</div>
+{% endif %}
+
+<form action="" method="post" class="tf-form">{% csrf_token %}
+  {% include "two_factor/_wizard_forms.html" %}
+  <input type="submit" value="" hidden />
+  {% include "two_factor/_wizard_actions.html" %}
+</form>
+{% endblock %}

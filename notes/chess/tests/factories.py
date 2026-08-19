@@ -2,7 +2,6 @@ __all__ = [
     "create_chess_rating",
     "create_chess_puzzle",
     "create_special_game",
-    "create_game_screenshot",
     "create_rating_history",
     "create_user",
 ]
@@ -88,6 +87,7 @@ def create_special_game(**kwargs):
         "time_control": "blitz",
         "description": "Тестовое описание партии",
         "opening": "Итальянская партия",
+        "ready_to_publish": True,
     }
     defaults.update(kwargs)
 
@@ -105,17 +105,6 @@ def create_special_game(**kwargs):
         counter += 1
 
     return chess.models.SpecialGame.objects.create(**defaults)
-
-
-def create_game_screenshot(game, **kwargs):
-    """Создание тестового скриншота для партии"""
-    defaults = {
-        "game": game,
-        "caption": "Тестовый скриншот",
-        "order": 0,
-    }
-    defaults.update(kwargs)
-    return chess.models.GameScreenshot.objects.create(**defaults)
 
 
 def create_rating_history(**kwargs):

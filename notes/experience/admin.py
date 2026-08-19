@@ -45,6 +45,7 @@ class ExperienceAdmin(django.contrib.admin.ModelAdmin):
         experience.models.Experience.title.field.name,
         experience.models.Experience.company.field.name,
         experience.models.Experience.experience_type.field.name,
+        experience.models.Experience.card_accent.field.name,
         experience.models.Experience.start_date.field.name,
         experience.models.Experience.end_date.field.name,
         experience.models.Experience.currently_working.field.name,
@@ -53,6 +54,7 @@ class ExperienceAdmin(django.contrib.admin.ModelAdmin):
     ]
     list_filter = [
         experience.models.Experience.experience_type.field.name,
+        experience.models.Experience.card_accent.field.name,
         experience.models.Experience.is_active.field.name,
         experience.models.Experience.start_date.field.name,
         experience.models.Experience.currently_working.field.name,
@@ -78,6 +80,7 @@ class ExperienceAdmin(django.contrib.admin.ModelAdmin):
                     experience.models.Experience.company.field.name,
                     experience.models.Experience.location.field.name,
                     experience.models.Experience.experience_type.field.name,
+                    experience.models.Experience.card_accent.field.name,
                 ),
             },
         ),

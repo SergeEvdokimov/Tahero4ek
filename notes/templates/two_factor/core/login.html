@@ -1,0 +1,206 @@
+{% extends "two_factor/_base_focus.html" %}
+{% load i18n static %}
+{% load two_factor_tags %}
+
+{% block title %}
+{% if wizard.steps.current == "token" %}
+2FA · Serge Evdokimov
+{% elif wizard.steps.current == "backup" %}
+Резервный код · Serge Evdokimov
+{% else %}
+Вход · Serge Evdokimov
+{% endif %}
+{% endblock %}
+
+{% block extra_media %}
+  {{ form.media }}
+{% endblock %}
+
+{% block tf_toast %}
+{% if wizard.form.errors %}
+<div class="tf-toast-host" id="tf-toast-host" role="status" aria-live="polite">
+  <div class="tf-toast tf-toast-error" role="alert">
+    <div class="tf-toast-body">
+      {% for error in wizard.form.non_field_errors %}
+      <p>
+        {% if "Invalid token" in error|stringformat:"s" %}
+        Неверный код. Проверьте приложение-аутентификатор и попробуйте снова.
+        {% elif "Please enter your OTP token" in error|stringformat:"s" %}
+        Введите код из приложения-аутентификатора.
+        {% elif "Your session has timed out" in error|stringformat:"s" %}
+        Сессия истекла. Войдите снова.
+        {% elif "Please enter a correct" in error|stringformat:"s" %}
+        Неверный логин или пароль.
+        {% else %}
+        {{ error }}
+        {% endif %}
+      </p>
+      {% endfor %}
+      {% for field in wizard.form %}
+        {% for error in field.errors %}
+        <p>
+          {% if "Invalid token" in error|stringformat:"s" %}
+          Неверный код. Проверьте приложение-аутентификатор и попробуйте снова.
+          {% else %}
+          {{ error }}
+          {% endif %}
+        </p>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<script nonce="{{ csp_nonce }}">
+  (function () {
+    var host = document.getElementById("tf-toast-host");
+    if (!host) return;
+    window.setTimeout(function () {
+      host.classList.add("is-leaving");
+      window.setTimeout(function () {
+        if (host && host.parentNode) host.parentNode.removeChild(host);
+      }, 220);
+    }, 5000);
+  })();
+</script>
+{% endif %}
+{% endblock %}
+
+{% block tf_content %}
+<div class="tf-card-header">
+  <p class="tf-kicker">
+    {% if wizard.steps.current == "auth" %}
+    Шаг 1 из 2
+    {% elif wizard.steps.current == "token" %}
+    Шаг 2 из 2
+    {% elif wizard.steps.current == "backup" %}
+    Резервный вход
+    {% else %}
+    Вход
+    {% endif %}
+  </p>
+  <h1 class="tf-title">
+    {% if wizard.steps.current == "auth" %}
+    Вход в admin
+    {% elif wizard.steps.current == "token" %}
+    Код подтверждения
+    {% elif wizard.steps.current == "backup" %}
+    Резервный код
+    {% else %}
+    Вход
+    {% endif %}
+  </h1>
+  <p class="tf-subtitle">
+    {% if wizard.steps.current == "auth" %}
+    Введите логин и пароль учётной записи.
+    {% elif wizard.steps.current == "token" %}
+    Введите код из приложения-аутентификатора.
+    {% elif wizard.steps.current == "backup" %}
+    Введите один из заранее сохранённых резервных кодов.
+    {% endif %}
+  </p>
+</div>
+
+{% if wizard.steps.current == "auth" or wizard.steps.current == "token" %}
+<ol class="tf-steps" aria-label="Шаги входа">
+  <li class="tf-step{% if wizard.steps.current == "auth" %} is-active{% endif %}{% if wizard.steps.current == "token" %} is-done{% endif %}">
+    Пароль
+  </li>
+  <li class="tf-step{% if wizard.steps.current == "token" %} is-active{% endif %}">
+    2FA
+  </li>
+</ol>
+{% endif %}
+
+<form action="" method="post" class="tf-form">
+  {% csrf_token %}
+  {% include "two_factor/_wizard_forms.html" %}
+  <input type="submit" value="" hidden />
+
+  {% if other_devices %}
+  <div class="tf-other-devices">
+    <p>Или используйте другой метод:</p>
+    {% for other in other_devices %}
+    <button
+      name="challenge_device"
+      value="{{ other.persistent_id }}"
+      class="tf-btn tf-btn-secondary tf-btn-block"
+      type="submit"
+    >{{ other|as_action }}</button>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% include "two_factor/_wizard_actions.html" %}
+</form>
+
+{% if backup_tokens %}
+<div class="tf-backup">
+  <form action="" method="post">
+    {% csrf_token %}
+    <p>В крайнем случае можно войти по резервному коду:</p>
+    <button
+      name="wizard_goto_step"
+      type="submit"
+      value="backup"
+      class="tf-btn tf-btn-secondary tf-btn-block"
+    >Использовать резервный код</button>
+  </form>
+</div>
+{% endif %}
+<script nonce="{{ csp_nonce }}">
+  (function () {
+    var input = document.querySelector('input[name$="otp_token"]');
+    if (!input) return;
+    function caretToEnd() {
+      var len = input.value.length;
+      try {
+        input.setSelectionRange(len, len);
+      } catch (e) {}
+    }
+    input.addEventListener("focus", caretToEnd);
+    if (document.activeElement === input || input.value) {
+      input.focus();
+      caretToEnd();
+    }
+  })();
+</script>
+{% if wizard.steps.current == "auth" %}
+{% if wizard.form.errors %}
+<script nonce="{{ csp_nonce }}">
+  (function () {
+    var password = document.querySelector('form.tf-form input[name$="-password"]');
+    if (!password) return;
+    function caretToEnd() {
+      var len = password.value.length;
+      try {
+        password.setSelectionRange(len, len);
+      } catch (e) {}
+    }
+    password.addEventListener("focus", caretToEnd);
+    password.focus();
+    caretToEnd();
+  })();
+</script>
+{% endif %}
+<script nonce="{{ csp_nonce }}">
+  (function () {
+    var form = document.querySelector("form.tf-form");
+    if (!form) return;
+    form.addEventListener("submit", function () {
+      var s = document.createElement("script");
+      s.src = "{% static 'js/admin_intro_preload.js' %}";
+      s.dataset.introUrl = "{{ intro_video_url }}";
+      s.async = true;
+      document.head.appendChild(s);
+    });
+  })();
+</script>
+{% elif wizard.steps.current == "token" or wizard.steps.current == "backup" %}
+<script
+  nonce="{{ csp_nonce }}"
+  src="{% static 'js/admin_intro_preload.js' %}"
+  data-intro-url="{{ intro_video_url }}"
+  async
+></script>
+{% endif %}
+{% endblock %}

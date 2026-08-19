@@ -1,0 +1,169 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="NONE,NOARCHIVE">
+  <meta http-equiv="refresh" content="{{ refresh_seconds }}">
+  <title>Ops{% if not ops_ok %} — DEGRADED{% endif %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/ops.css' %}">
+</head>
+<body class="ops-body">
+  <div class="ops-shell">
+    <header class="ops-topbar">
+      <div class="ops-brand">
+        <span class="ops-brand-mark" aria-hidden="true">T</span>
+        <span class="ops-brand-text">TAHERO4EK · STAFF</span>
+      </div>
+      <div class="ops-topbar-right">
+        <span class="ops-clock">{{ checked_at|date:"H:i:s" }} · auto {{ refresh_seconds }}s</span>
+        <nav class="ops-topnav" aria-label="Ops nav">
+          <a class="is-active" href="{% url 'ops_dashboard' %}">Operations</a>
+          <a href="{% url 'dj_celery_panel:index' %}">Celery</a>
+          <a href="{% url 'admin:index' %}">Admin</a>
+        </nav>
+      </div>
+    </header>
+
+    <h1 class="ops-heading">Ops</h1>
+
+    <section class="ops-metrics" aria-label="Summary">
+      <article class="ops-metric">
+        <p class="ops-metric-label">Overall state</p>
+        <p class="ops-metric-value {% if ops_ok %}is-ok{% else %}is-bad{% endif %}">
+          <span class="ops-dot {% if ops_ok %}is-ok{% else %}is-bad{% endif %}" aria-hidden="true"></span>
+          {% if ops_ok %}HEALTHY{% else %}DEGRADED{% endif %}
+        </p>
+        <p class="ops-metric-sub">
+          {% if ops_ok %}
+            all services ok
+          {% else %}
+            {{ fail_count }} service{% if fail_count != 1 %}s{% endif %} failing
+          {% endif %}
+        </p>
+      </article>
+      <article class="ops-metric">
+        <p class="ops-metric-label">Checked services</p>
+        <p class="ops-metric-value">{{ ok_count }} / {{ total_count }}</p>
+        <p class="ops-metric-sub">{{ healthy_pct }}% healthy</p>
+      </article>
+      <article class="ops-metric">
+        <p class="ops-metric-label">Last run</p>
+        <p class="ops-metric-value">{{ checked_at|date:"H:i:s" }}</p>
+        <p class="ops-metric-sub">{{ checked_at|date:"Y-m-d" }}</p>
+      </article>
+      <article class="ops-metric">
+        <p class="ops-metric-label">Environment</p>
+        <p class="ops-metric-value">{{ environment }}</p>
+        <p class="ops-metric-sub">{{ host }}</p>
+      </article>
+    </section>
+
+    <section class="ops-services" aria-label="Services">
+      {% for check in checks %}
+      <article class="ops-card {% if not check.ok %}is-failing{% endif %}">
+        <div class="ops-card-main">
+          <div class="ops-card-icon" aria-hidden="true">
+            {% if check.icon == "code" %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M8 7L3 12l5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>
+            {% elif check.icon == "database" %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+            {% elif check.icon == "broker" %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            {% elif check.icon == "worker" %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3.5"/></svg>
+            {% elif check.icon == "disk" %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h.01M12 14h4"/></svg>
+            {% elif check.icon == "backup" %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>
+            {% else %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+            {% endif %}
+          </div>
+          <div class="ops-card-copy">
+            <h2 class="ops-card-title">{{ check.label }}</h2>
+            <p class="ops-card-detail">{{ check.detail }}</p>
+          </div>
+        </div>
+        <div class="ops-card-foot">
+          <span class="ops-card-check">CHECK {{ checked_at|date:"H:i:s" }}</span>
+          <span class="ops-badge {% if check.ok %}is-ok{% else %}is-bad{% endif %}">
+            {% if check.ok %}OK{% else %}FAIL{% endif %}
+          </span>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+
+    {% if incident %}
+    <section class="ops-incident" id="ops-incident" data-incident-key="{{ incident.check.key }}">
+      <div class="ops-incident-head">
+        <div class="ops-incident-title-wrap">
+          <span class="ops-incident-warn" aria-hidden="true">!</span>
+          <div>
+            <h2 class="ops-incident-title">{{ incident.title }}</h2>
+            <span class="ops-badge is-bad ops-badge--open">OPEN</span>
+          </div>
+        </div>
+        <div class="ops-incident-meta">
+          <div>
+            <span class="ops-incident-meta-label">Checked</span>
+            <span>{{ checked_at|date:"H:i:s" }}</span>
+          </div>
+          <button type="button" class="ops-ack" id="ops-ack">Acknowledge</button>
+        </div>
+      </div>
+
+      <div class="ops-incident-grid">
+        <div>
+          <h3 class="ops-incident-h">Summary</h3>
+          <p>{{ incident.summary }}</p>
+        </div>
+        <div>
+          <h3 class="ops-incident-h">Impact</h3>
+          <p>{{ incident.impact }}</p>
+        </div>
+        <div>
+          <h3 class="ops-incident-h">Next steps</h3>
+          <ul class="ops-steps">
+            {% for step in incident.next_steps %}
+            <li>{{ step }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="ops-logs">
+        <div class="ops-logs-head">
+          <span>Recent detail</span>
+          <a class="ops-logs-link" href="{% url 'dj_celery_panel:index' %}">Celery panel ↗</a>
+        </div>
+        <pre class="ops-logs-body">[{{ checked_at|date:"H:i:s" }}] {{ incident.check.key }} FAIL — {{ incident.summary }}
+[{{ checked_at|date:"H:i:s" }}] overall DEGRADED — {{ fail_count }}/{{ total_count }} services failing
+[{{ checked_at|date:"H:i:s" }}] env={{ environment }} host={{ host }}</pre>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+    (function () {
+      var panel = document.getElementById("ops-incident");
+      var btn = document.getElementById("ops-ack");
+      if (!panel || !btn) return;
+      var key = "ops-ack:" + (panel.getAttribute("data-incident-key") || "");
+      if (sessionStorage.getItem(key) === "1") {
+        panel.hidden = true;
+      }
+      btn.addEventListener("click", function () {
+        sessionStorage.setItem(key, "1");
+        panel.hidden = true;
+      });
+    })();
+  </script>
+</body>
+</html>

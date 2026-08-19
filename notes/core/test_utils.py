@@ -1,6 +1,5 @@
 __all__ = ["otp_login_client", "MINIMAL_PDF_BYTES", "MINIMAL_PNG_BYTES"]
 
-import django.test
 from django_otp import DEVICE_ID_SESSION_KEY
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
@@ -19,7 +18,10 @@ def otp_login_client(client, user, *, device_name="default"):
         device.confirmed = True
         device.save(update_fields=["confirmed"])
 
-    client.force_login(user, backend="django.contrib.auth.backends.ModelBackend")
+    client.force_login(
+        user,
+        backend="django.contrib.auth.backends.ModelBackend",
+    )
     session = client.session
     session[DEVICE_ID_SESSION_KEY] = device.persistent_id
     session.save()

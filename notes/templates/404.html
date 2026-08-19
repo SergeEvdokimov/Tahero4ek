@@ -1,0 +1,54 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>404</title>
+    <link rel="stylesheet" href="{% static 'css/status.css' %}">
+    <link rel="icon" href="{% static 'img/favicon.ico' %}">
+  </head>
+  <body>
+    <div class="status-page">
+      {% include "includes/status_header.html" %}
+      <main class="status-main">
+        <div class="status-content">
+          <p class="status-code">404</p>
+          <h1 class="status-title">Такое я пока что не вайбкодил...</h1>
+          <p class="status-lead">
+            Похоже, вы ушли не по тому маршруту. Возможно, страница была
+            перемещена или ссылка устарела.
+          </p>
+          <div class="status-actions">
+            <a class="status-btn-primary" href="/">На главную</a>
+            <button class="status-btn-ghost" type="button" id="status-back">
+              Назад
+            </button>
+          </div>
+          <div class="status-divider">
+            <span class="status-divider-icon" aria-hidden="true">♟</span>
+          </div>
+          <p class="status-note">
+            Ошибка 404 — ничего критичного, просто вернитесь на маршрут.
+          </p>
+        </div>
+        <div class="status-art">
+          {% include "includes/knight_illustration.html" %}
+        </div>
+      </main>
+    </div>
+    <script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+      (function () {
+        var back = document.getElementById("status-back");
+        if (!back) return;
+        back.addEventListener("click", function () {
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            window.location.href = "/";
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

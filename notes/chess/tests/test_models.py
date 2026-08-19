@@ -2,7 +2,6 @@ __all__ = [
     "ChessRatingModelTests",
     "ChessPuzzleModelTests",
     "SpecialGameModelTests",
-    "GameScreenshotModelTests",
     "RatingHistoryModelTests",
 ]
 
@@ -222,48 +221,6 @@ class SpecialGameModelTests(django.test.TestCase):
         game.save()
         self.assertTrue(len(game.short_description) <= 150)
         self.assertTrue(game.short_description.endswith("..."))
-
-
-class GameScreenshotModelTests(django.test.TestCase):
-    def test_screenshot_creation(self):
-        game = chess.models.SpecialGame.objects.create(
-            title="Тестовая партия",
-            slug="test-game",
-            date_played=datetime.date(2023, 1, 1),
-            opponent="TestOpponent",
-            result="win",
-            platform="lichess",
-            time_control="blitz",
-        )
-
-        screenshot = chess.models.GameScreenshot.objects.create(
-            game=game,
-            caption="Тестовый скриншот",
-            order=1,
-        )
-
-        self.assertEqual(screenshot.game, game)
-        self.assertEqual(screenshot.caption, "Тестовый скриншот")
-        self.assertEqual(screenshot.order, 1)
-
-    def test_screenshot_str_method(self):
-        game = chess.models.SpecialGame.objects.create(
-            title="Тестовая партия",
-            slug="test-game",
-            date_played=datetime.date(2023, 1, 1),
-            opponent="Test",
-            result="win",
-            platform="lichess",
-            time_control="blitz",
-        )
-
-        screenshot = chess.models.GameScreenshot.objects.create(
-            game=game,
-            caption="Тестовый скриншот",
-        )
-
-        expected_str = f"Скриншот для {game.title}"
-        self.assertEqual(str(screenshot), expected_str)
 
 
 class RatingHistoryModelTests(django.test.TestCase):

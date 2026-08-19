@@ -1,0 +1,395 @@
+/*
+  Django admin — dark monochrome, aligned with /dev/smoke.
+  Forces the smoke palette regardless of system / theme toggle.
+*/
+
+:root,
+html[data-theme="light"],
+html[data-theme="dark"],
+html[data-theme="auto"] {
+  --smoke-bg: #0b0b0b;
+  --smoke-panel: #141414;
+  --smoke-panel-2: #191919;
+  --smoke-line: #2a2a2a;
+  --smoke-fg: #f3f3f3;
+  --smoke-muted: #9a9a9a;
+  --smoke-ok: #1f9d55;
+  --smoke-fail: #d64545;
+
+  --primary: #191919;
+  --secondary: #0b0b0b;
+  --accent: #f3f3f3;
+  --primary-fg: #f3f3f3;
+
+  --body-fg: #f3f3f3;
+  --body-bg: #0b0b0b;
+  --body-quiet-color: #9a9a9a;
+  --body-loud-color: #ffffff;
+
+  --header-color: #f3f3f3;
+  --header-branding-color: #f3f3f3;
+  --header-bg: #0b0b0b;
+  --header-link-color: #f3f3f3;
+
+  --breadcrumbs-fg: #9a9a9a;
+  --breadcrumbs-link-fg: #f3f3f3;
+  --breadcrumbs-bg: #141414;
+
+  --link-fg: #f3f3f3;
+  --link-hover-color: #ffffff;
+  --link-selected-fg: #ffffff;
+
+  --hairline-color: #2a2a2a;
+  --border-color: #2a2a2a;
+
+  --error-fg: #d64545;
+  --message-success-bg: rgba(31, 157, 85, 0.22);
+  --message-warning-bg: rgba(180, 140, 40, 0.22);
+  --message-error-bg: rgba(214, 69, 69, 0.22);
+
+  --darkened-bg: #141414;
+  --selected-bg: #191919;
+  --selected-row: #1f1f1f;
+
+  --button-bg: #f3f3f3;
+  --button-hover-bg: #ffffff;
+  --default-button-bg: #f3f3f3;
+  --default-button-hover-bg: #ffffff;
+  --close-button-bg: #191919;
+  --close-button-hover-bg: #2a2a2a;
+
+  --object-tools-fg: #0b0b0b;
+  --object-tools-bg: #f3f3f3;
+  --object-tools-hover-bg: #ffffff;
+
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--smoke-bg) !important;
+  color: var(--smoke-fg);
+  font-family: Manrope, system-ui, sans-serif;
+}
+
+#header {
+  background: rgba(11, 11, 11, 0.96) !important;
+  border-bottom: 1px solid var(--smoke-line);
+  color: var(--smoke-fg);
+}
+
+#branding h1,
+#branding h1 a:link,
+#branding h1 a:visited,
+#header a:link,
+#header a:visited,
+#user-tools a {
+  color: var(--smoke-fg) !important;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+#branding h1 {
+  font-size: 1.15rem;
+}
+
+#user-tools {
+  color: var(--smoke-muted);
+  font-weight: 600;
+}
+
+#user-tools a:hover,
+#header a:hover {
+  color: #fff !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.theme-toggle {
+  display: none !important;
+}
+
+div.breadcrumbs {
+  background: var(--smoke-panel) !important;
+  border-bottom: 1px solid var(--smoke-line);
+  color: var(--smoke-muted);
+}
+
+div.breadcrumbs a {
+  color: var(--smoke-fg) !important;
+}
+
+#nav-sidebar,
+.toggle-nav-sidebar {
+  background: var(--smoke-panel) !important;
+  border-color: var(--smoke-line) !important;
+  color: var(--smoke-fg);
+}
+
+#nav-sidebar .current-app .section:link,
+#nav-sidebar .current-app .section:visited,
+#nav-sidebar .current-model {
+  color: var(--smoke-fg) !important;
+}
+
+#nav-filter {
+  background: var(--smoke-bg) !important;
+  border-color: var(--smoke-line) !important;
+  color: var(--smoke-fg) !important;
+}
+
+#content {
+  background: transparent;
+}
+
+#content-main,
+.module,
+.dashboard .module,
+#changelist,
+.change-list,
+.form-row,
+fieldset.module,
+.inline-group,
+.selector,
+.calendarbox,
+.clockbox {
+  background: var(--smoke-panel) !important;
+  border-color: var(--smoke-line) !important;
+  color: var(--smoke-fg);
+}
+
+.module h2,
+.module caption,
+inline-group h2,
+#content h1,
+#content h2 {
+  background: transparent !important;
+  color: var(--smoke-fg) !important;
+  border-color: var(--smoke-line) !important;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.module caption,
+.inline-group h2 {
+  background: var(--smoke-panel-2) !important;
+}
+
+table {
+  border-color: var(--smoke-line) !important;
+}
+
+thead th,
+tfoot td,
+#changelist table thead th {
+  background: var(--smoke-panel-2) !important;
+  color: var(--smoke-muted) !important;
+  border-color: var(--smoke-line) !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+}
+
+tr:nth-child(even),
+.row-form-errors,
+.form-row {
+  background: transparent !important;
+}
+
+#changelist table tbody tr:hover {
+  background: #1a1a1a !important;
+}
+
+#changelist table tbody tr.selected {
+  background: #222 !important;
+}
+
+a:link,
+a:visited {
+  color: var(--smoke-fg);
+}
+
+a:hover {
+  color: #fff;
+}
+
+input,
+textarea,
+select,
+.vTextField,
+.vLargeTextField,
+.vURLField,
+.vIntegerField,
+.form-row input,
+.form-row textarea,
+.form-row select {
+  background: var(--smoke-bg) !important;
+  color: var(--smoke-fg) !important;
+  border: 1px solid var(--smoke-line) !important;
+  border-radius: 10px;
+  box-shadow: none !important;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #f3f3f3 !important;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(243, 243, 243, 0.08) !important;
+}
+
+.button,
+input[type="submit"],
+input[type="button"],
+.submit-row input,
+a.button,
+.object-tools a {
+  background: var(--smoke-fg) !important;
+  color: #0b0b0b !important;
+  border: 1px solid var(--smoke-fg) !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
+.button:hover,
+input[type="submit"]:hover,
+input[type="button"]:hover,
+.submit-row input:hover,
+a.button:hover,
+.object-tools a:hover {
+  background: #fff !important;
+  color: #0b0b0b !important;
+}
+
+.button.default,
+input[type="submit"].default,
+.submit-row input.default {
+  background: var(--smoke-fg) !important;
+  color: #0b0b0b !important;
+}
+
+.deletelink,
+a.deletelink,
+.deletelink-box a.deletelink {
+  background: transparent !important;
+  color: var(--smoke-fail) !important;
+  border-color: rgba(214, 69, 69, 0.45) !important;
+}
+
+.deletelink:hover,
+a.deletelink:hover {
+  background: rgba(214, 69, 69, 0.16) !important;
+  color: #ff7b7b !important;
+}
+
+.submit-row {
+  background: var(--smoke-panel) !important;
+  border-top: 1px solid var(--smoke-line) !important;
+}
+
+.object-tools {
+  margin-bottom: 0.85rem;
+}
+
+ul.messagelist {
+  overflow: visible !important;
+}
+
+ul.messagelist li {
+  border-radius: 10px;
+  border: 1px solid var(--smoke-line);
+  color: var(--smoke-fg) !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  line-height: 1.45 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+ul.messagelist li.success {
+  background: var(--message-success-bg) !important;
+}
+
+ul.messagelist li.warning {
+  background: var(--message-warning-bg) !important;
+}
+
+ul.messagelist li.error {
+  background: var(--message-error-bg) !important;
+}
+
+.help,
+.helptext,
+.timezonewarning {
+  color: var(--smoke-muted) !important;
+}
+
+.paginator a:link,
+.paginator a:visited,
+.paginator .this-page {
+  background: var(--smoke-panel) !important;
+  color: var(--smoke-fg) !important;
+  border-color: var(--smoke-line) !important;
+}
+
+.paginator .this-page {
+  background: var(--smoke-fg) !important;
+  color: #0b0b0b !important;
+}
+
+#changelist-filter {
+  background: var(--smoke-panel) !important;
+  border-left: 1px solid var(--smoke-line) !important;
+}
+
+#changelist-filter h2,
+#changelist-filter h3 {
+  background: var(--smoke-panel-2) !important;
+  color: var(--smoke-muted) !important;
+  border-color: var(--smoke-line) !important;
+}
+
+#changelist-filter li.selected a {
+  color: #fff !important;
+}
+
+.selector-chosen h2 {
+  background: var(--smoke-panel-2) !important;
+  color: var(--smoke-fg) !important;
+}
+
+#container {
+  background: var(--smoke-bg);
+}
+
+@media (max-width: 1024px) {
+  #header {
+    padding-block: 0.85rem;
+  }
+}
+
+.ops-admin-link {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.75rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--smoke-line);
+  border-radius: 6px;
+  color: var(--smoke-fg) !important;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+}
+
+.ops-admin-link:hover,
+.ops-admin-link:focus-visible {
+  border-color: var(--smoke-fg);
+  color: #fff !important;
+}

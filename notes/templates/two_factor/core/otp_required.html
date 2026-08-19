@@ -1,0 +1,20 @@
+{% extends "two_factor/_base_focus.html" %}
+{% load i18n %}
+
+{% block title %}Нужна 2FA · Serge Evdokimov{% endblock %}
+
+{% block tf_content %}
+<div class="tf-card-header">
+  <p class="tf-kicker">Доступ ограничен</p>
+  <h1 class="tf-title">Нужна двухфакторная проверка</h1>
+  <p class="tf-subtitle">
+    Эта страница доступна только после подтверждения 2FA.
+    Включите двухфакторную аутентификацию для своей учётной записи.
+  </p>
+</div>
+
+<div class="tf-actions">
+  <a href="{% url 'two_factor:setup' %}" class="tf-btn tf-btn-primary">Настроить 2FA</a>
+  <a href="/" class="tf-btn tf-btn-secondary">На главную</a>
+</div>
+{% endblock %}

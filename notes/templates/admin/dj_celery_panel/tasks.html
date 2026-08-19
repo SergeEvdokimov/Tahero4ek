@@ -1,0 +1,168 @@
+{% extends "admin/dj_celery_panel/base.html" %}
+{% load i18n static dcr_icons %}
+
+{% block panel_page_content %}
+
+<div class="dcr-page-header">
+  <div class="dcr-page-header__main">
+    <div class="dcr-page-header__icon dcr-icon-color--success">
+      {% dcr_icon "chart" %}
+    </div>
+    <div class="dcr-page-header__body">
+      <h1 class="dcr-page-header__title">История задач</h1>
+      <p class="dcr-page-header__subtitle">
+        Запуски GigaChat и других задач воркера. Имя партии берётся из аргументов задачи.
+      </p>
+    </div>
+  </div>
+</div>
+
+{% include "admin/dj_celery_panel/_backend_info.html" %}
+
+<div class="dcr-data-table">
+
+  <div class="dcr-data-table__header">
+    <div class="dcr-data-table__header-info">
+      <h3 class="dcr-data-table__title">
+        Задачи
+        <span class="dcr-badge">{{ tasks|length }} из {{ total_count }}</span>
+      </h3>
+    </div>
+  </div>
+
+  <div class="dcr-data-table__controls">
+    <form class="dcr-form" method="get">
+      <div class="dcr-form__group">
+        <label class="dcr-form__label" for="searchbar">Поиск</label>
+        <div class="dcr-form__row--stretch">
+          <div class="dcr-input-group">
+            <svg class="dcr-input-group__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+              type="text"
+              id="searchbar"
+              name="search"
+              value="{{ search_query }}"
+              class="dcr-input-group__input"
+              placeholder="Имя задачи или id"
+            >
+          </div>
+          <button type="submit" class="dcr-btn dcr-btn--primary">Искать</button>
+        </div>
+      </div>
+      {% if show_filters %}
+      <div class="dcr-form__row">
+        <div class="dcr-field">
+          <label class="dcr-field__label" for="filter-select">Статус</label>
+          <select name="filter" id="filter-select" class="dcr-select">
+            {% for filter in task_filters %}
+            <option value="{% if filter.value %}{{ filter.value }}{% endif %}" {% if filter.selected %}selected{% endif %}>
+              {{ filter.label }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="dcr-data-table__scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Задача</th>
+          <th>Партия</th>
+          <th>Воркер</th>
+          <th>Статус</th>
+          <th>Когда</th>
+          <th>Результат</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if tasks %}
+        {% for task in tasks %}
+        <tr>
+          <td>
+            <a href="{% url 'dj_celery_panel:task_detail' task.id %}" class="dcr-data-table__link">
+              <strong>{{ task.display_name|default:task.name }}</strong>
+            </a>
+            <div class="dcr-text-muted"><code class="dcr-code">{{ task.short_id }}</code></div>
+          </td>
+          <td>
+            {% if task.subject and task.game_admin_id %}
+            <a href="{% url 'admin:chess_specialgame_change' task.game_admin_id %}" class="dcr-data-table__link">
+              {{ task.subject }}
+            </a>
+            {% elif task.subject %}
+            {{ task.subject }}
+            {% else %}
+            <span class="dcr-text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>{{ task.worker_label|default:task.worker|default:"—" }}</td>
+          <td>
+            {% if task.status == "SUCCESS" %}
+            <span class="dcr-badge dcr-badge--success">{{ task.status_label }}</span>
+            {% elif task.status == "FAILURE" %}
+            <span class="dcr-badge dcr-badge--danger">{{ task.status_label }}</span>
+            {% elif task.status == "STARTED" or task.status == "ACTIVE" %}
+            <span class="dcr-badge dcr-badge--info">{{ task.status_label }}</span>
+            {% elif task.status == "PENDING" or task.status == "RETRY" %}
+            <span class="dcr-badge dcr-badge--warning">{{ task.status_label }}</span>
+            {% else %}
+            <span class="dcr-badge dcr-badge--muted">{{ task.status_label|default:task.status }}</span>
+            {% endif %}
+          </td>
+          <td>{{ task.date_created|date:"d.m.Y H:i" }}</td>
+          <td>
+            {% if task.result_summary %}
+            {{ task.result_summary }}
+            {% else %}
+            <span class="dcr-text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% else %}
+        <tr>
+          <td colspan="6">
+            <div class="dcr-empty">
+              <h2 class="dcr-empty__title">Задач пока нет</h2>
+              <p class="dcr-empty__body">
+                {% if search_query %}
+                  Ничего не нашлось по запросу.
+                {% else %}
+                  История появится после генерации описания партии.
+                {% endif %}
+              </p>
+            </div>
+          </td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total_pages > 1 %}
+  <div class="dcr-pagination">
+    <span class="dcr-pagination__summary">
+      Страница {{ page }} из {{ total_pages }}
+    </span>
+    <div class="dcr-pagination__controls">
+      {% if has_previous %}
+      <a href="?page={{ previous_page }}{% if search_query %}&search={{ search_query }}{% endif %}{% if current_filter %}&filter={{ current_filter }}{% endif %}" class="dcr-pagination__btn dcr-pagination__btn--prev">Назад</a>
+      {% else %}
+      <span class="dcr-pagination__btn dcr-pagination__btn--prev" aria-disabled="true">Назад</span>
+      {% endif %}
+      <span class="dcr-pagination__page dcr-pagination__page--active">{{ page }}</span>
+      {% if has_next %}
+      <a href="?page={{ next_page }}{% if search_query %}&search={{ search_query }}{% endif %}{% if current_filter %}&filter={{ current_filter }}{% endif %}" class="dcr-pagination__btn dcr-pagination__btn--next">Дальше</a>
+      {% else %}
+      <span class="dcr-pagination__btn dcr-pagination__btn--next" aria-disabled="true">Дальше</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

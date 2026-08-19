@@ -3,9 +3,9 @@ __all__ = ["Experience", "ExperienceDocument", "Skill"]
 import django.conf
 import django.core.validators
 import django.db.models
-import django.urls
 
 import core.validators
+from experience import storage as experience_storage
 import experience.managers
 
 
@@ -17,6 +17,12 @@ class Experience(django.db.models.Model):
         ("education", "Образование"),
         ("project", "Проект"),
         ("certification", "Сертификация"),
+    ]
+
+    CARD_ACCENT_CHOICES = [
+        ("ordinary", "Обычный"),
+        ("blue", "Синий"),
+        ("red", "Красный"),
     ]
 
     title = django.db.models.CharField(
@@ -58,6 +64,13 @@ class Experience(django.db.models.Model):
         verbose_name="Тип опыта",
     )
 
+    card_accent = django.db.models.CharField(
+        max_length=16,
+        choices=CARD_ACCENT_CHOICES,
+        default="ordinary",
+        verbose_name="Цвет карточки",
+    )
+
     # Мета-данные
     created_at = django.db.models.DateTimeField(auto_now_add=True)
     updated_at = django.db.models.DateTimeField(auto_now=True)
@@ -81,7 +94,8 @@ class Experience(django.db.models.Model):
         return f"{self.title} - {self.company}"
 
     def get_absolute_url(self):
-        return django.urls.reverse("experience:detail", kwargs={"pk": self.pk})
+        # Public UI is Next.js; Django no longer serves HTML detail pages.
+        return f"/experience/{self.pk}"
 
     @property
     def duration_display(self):
@@ -124,6 +138,7 @@ class ExperienceDocument(django.db.models.Model):
     )
     document_file = django.db.models.FileField(
         upload_to="experience_documents/%Y/%m/%d/",
+        storage=experience_storage.private_document_storage,
         validators=[
             django.core.validators.FileExtensionValidator(
                 django.conf.settings.ALLOWED_FILE_EXTENSIONS,
