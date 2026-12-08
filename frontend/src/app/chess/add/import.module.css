@@ -21,7 +21,7 @@
   border-bottom-color: var(--smoke-line) !important;
 }
 
-/* Only force header/nav link colors — do not paint every <a> on the page
+/* Only force header/nav chrome — do not paint every <a> on the page
    (that made "Открыть в админке" white-on-white). */
 .root :global(header) a,
 .root :global([class*="headerBar"]) a,
@@ -29,12 +29,28 @@
 .root :global([class*="menuButton"]) {
   color: var(--smoke-fg) !important;
   border-color: var(--smoke-line) !important;
-  background: transparent;
+}
+
+.root :global([class*="menuButton"]) {
+  background: var(--smoke-panel) !important;
+}
+
+.root :global([class*="navMobile"]) {
+  background: var(--smoke-panel) !important;
+  border-bottom-color: var(--smoke-line) !important;
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.45);
 }
 
 .root :global([class*="navDesktop"] a),
 .root :global([class*="navMobile"] a) {
   color: var(--smoke-muted) !important;
+}
+
+.root :global([class*="navMobile"] a) {
+  border-bottom-color: var(--smoke-line) !important;
+}
+
+.root :global([class*="navDesktop"] a) {
   border-bottom: 2px solid transparent;
 }
 

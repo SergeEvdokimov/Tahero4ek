@@ -1,6 +1,7 @@
 __all__ = [
     "ChessRating",
     "ChessPuzzle",
+    "SergeBotRetrainJob",
     "SpecialGame",
     "default_game_title",
 ]
@@ -11,6 +12,8 @@ import django.utils.text
 import django.utils.timezone
 
 import chess.managers
+import chess.storage
+import core.backup_lock
 
 _RESULT_TITLE_LABELS = {
     "win": "победа",
@@ -376,16 +379,18 @@ class SpecialGame(django.db.models.Model):
         ],
     )
 
-    # Медиа
+    # Медиа (unpublished copies leave MEDIA_ROOT → private_media)
     main_image = django.db.models.ImageField(
         "Главное изображение",
         upload_to="chess/games/main/",
+        storage=chess.storage.chess_game_media_storage,
         null=True,
         blank=True,
     )
     board_thumb = django.db.models.ImageField(
         "Превью доски (Lichess)",
         upload_to="chess/games/thumbs/",
+        storage=chess.storage.chess_game_media_storage,
         null=True,
         blank=True,
         help_text=(
@@ -464,7 +469,9 @@ class SpecialGame(django.db.models.Model):
             self.slug = django.utils.text.slugify(base)[:200] or "game"
 
         self.full_clean()
-        super().save(*args, **kwargs)
+        with core.backup_lock.media_write_lock():
+            super().save(*args, **kwargs)
+            chess.storage.sync_chess_game_media_visibility(self)
 
     @property
     def result_color(self):
@@ -583,3 +590,56 @@ class RatingHistory(django.db.models.Model):
             "achievement": "Достижение",
         }
         return type_dict.get(self.event_type, self.event_type)
+
+
+class SergeBotRetrainJob(django.db.models.Model):
+    """Staff-triggered SergeBot retrain/orchestration job (wave 1: dry-run)."""
+
+    class Status(django.db.models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+
+    class Kind(django.db.models.TextChoices):
+        DRY_RUN = "dry_run", "Dry run"
+
+    kind = django.db.models.CharField(
+        max_length=32,
+        choices=Kind.choices,
+        default=Kind.DRY_RUN,
+    )
+    status = django.db.models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.QUEUED,
+        db_index=True,
+    )
+    stage = django.db.models.CharField(max_length=64, blank=True, default="")
+    progress_pct = django.db.models.PositiveSmallIntegerField(default=0)
+    message = django.db.models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+    )
+    log_text = django.db.models.TextField(blank=True, default="")
+    result_json = django.db.models.JSONField(default=dict, blank=True)
+    error = django.db.models.TextField(blank=True, default="")
+    created_by = django.db.models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=django.db.models.SET_NULL,
+        related_name="sergebot_retrain_jobs",
+    )
+    created_at = django.db.models.DateTimeField(auto_now_add=True)
+    started_at = django.db.models.DateTimeField(null=True, blank=True)
+    finished_at = django.db.models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "SergeBot retrain job"
+        verbose_name_plural = "SergeBot retrain jobs"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"SergeBot job #{self.pk} {self.status}/{self.stage}"

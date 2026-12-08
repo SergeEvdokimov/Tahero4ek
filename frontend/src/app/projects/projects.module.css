@@ -1,0 +1,740 @@
+.page {
+  max-width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: clamp(1.75rem, 4vw, 2.75rem) var(--page-pad) clamp(2rem, 5vw, 3rem);
+  min-width: 0;
+}
+
+/* —— Hero: text | keywords | visual —— */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) auto minmax(0, 0.95fr);
+  gap: 1.25rem 1.75rem;
+  align-items: center;
+  margin-bottom: 1.85rem;
+}
+
+.heroText {
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0 0 0.45rem;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0 0 0.7rem;
+  font-size: clamp(1.85rem, 4.5vw, 2.55rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+}
+
+.lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(0.98rem, 2.2vw, 1.05rem);
+  line-height: 1.55;
+  max-width: 34rem;
+}
+
+.keywords {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0.2rem 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.7rem;
+  color: #9a9a9a;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  user-select: none;
+  align-self: stretch;
+}
+
+.keywords li {
+  margin: 0;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.keywordActive::after {
+  content: "";
+  display: block;
+  width: 1.1rem;
+  height: 1px;
+  background: #bdbdbd;
+  flex-shrink: 0;
+}
+
+.heroVisualSlot {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  min-height: 12.5rem;
+  margin-left: -1.35rem;
+  background-color: transparent;
+  background-image: url("/lab/hero-chess-king.jpg");
+  background-size: cover;
+  background-position: 62% 46%;
+  background-repeat: no-repeat;
+  /* Decorative layer — not a selectable <img>, no browser image UI. */
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  /* Left dissolves toward the keyword column; top, bottom, and right soften into the page. */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 30%, #000 88%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 14%, #000 82%, transparent 100%);
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 30%, #000 88%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 14%, #000 82%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.slotLabel {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0.35rem 0.65rem;
+  border: 1px dashed #c4c4c4;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* —— Main lab grid: tall SergeBot | Risk + Site —— */
+
+.labGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 0.9rem;
+  margin-bottom: 1.75rem;
+  align-items: start;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  padding: 1.2rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.cardSerge {
+  grid-column: 1 / -1;
+  gap: 0.65rem;
+}
+
+.cardEyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 1.22rem;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.cardSerge .cardTitle {
+  font-size: clamp(1.35rem, 2.6vw, 1.55rem);
+  margin-bottom: 0.15rem;
+}
+
+.cardText {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+/* SergeBot body: copy | knight | vertical flow */
+
+.sergeBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 0.85rem 0.85rem;
+  align-items: center;
+  margin: 0.15rem 0 0.25rem;
+}
+
+.sergeBody .cardText {
+  align-self: start;
+}
+
+.knightVisualSlot {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  min-height: 0;
+  max-height: 14rem;
+  width: 100%;
+  align-self: center;
+  background-color: transparent;
+  background-image: url("/lab/sergebot-knight.jpg");
+  background-size: cover;
+  background-position: center 46%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  /* Even dissolve on all sides into the white card. */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 14%, #000 84%, transparent 100%);
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 14%, #000 84%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.sergeFlow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.flowNode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--soft-2);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.flowDown {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1;
+  user-select: none;
+}
+
+.sampleMoves {
+  list-style: none;
+  margin: 0.15rem 0 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.sampleMoves li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  line-height: 1.25;
+}
+
+.moveScore {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* Chess Risk: copy | chart */
+
+.riskBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 0.75rem 1rem;
+  align-items: center;
+  flex: 1;
+  margin: 0.1rem 0;
+}
+
+.riskChartWrap {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--soft-2);
+  padding: 0.5rem 0.55rem 0.4rem;
+  min-width: 0;
+}
+
+.riskChart {
+  width: 100%;
+  height: auto;
+  display: block;
+  color: var(--fg);
+}
+
+/* Site: copy | icon flow */
+
+.siteBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  align-items: center;
+  flex: 1;
+  margin: 0.1rem 0;
+}
+
+.siteFlow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(180deg, #fafafa 0%, var(--soft-2) 100%);
+  padding: 0.85rem 0.7rem 0.75rem;
+  position: relative;
+}
+
+.siteFlowTrack {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 1.55rem;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #d8d8d8 8%,
+    #c8c8c8 50%,
+    #d8d8d8 92%,
+    transparent 100%
+  );
+  border-radius: 1px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.siteFlowItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.flowConnector {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  flex-shrink: 0;
+  color: #a8a8a8;
+  user-select: none;
+}
+
+.flowConnectorSvg {
+  width: 100%;
+  height: 0.55rem;
+  display: block;
+}
+
+.siteFlowNode {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 3.5rem;
+  transition: transform 0.18s ease;
+}
+
+.siteFlowItem:hover .siteFlowNode {
+  transform: translateY(-1px);
+}
+
+.siteFlowIcon {
+  position: relative;
+  width: 2.35rem;
+  height: 2.35rem;
+  border: 1.5px solid var(--fg);
+  border-radius: 999px;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.siteFlowIconFilled {
+  background: var(--fg);
+  color: #fff;
+  border-color: var(--fg);
+}
+
+.siteFlowIconSoft {
+  background: #f3f3f3;
+  border-color: #bdbdbd;
+  color: var(--fg);
+}
+
+.siteFlowItem:hover .siteFlowIcon {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.siteFlowIcon svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.siteFlowDot {
+  position: absolute;
+  top: 0.08rem;
+  right: 0.08rem;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+  background: var(--fg);
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.siteFlowIconFilled .siteFlowDot {
+  background: #fff;
+  border-color: var(--fg);
+  box-shadow: none;
+}
+
+.siteFlowLabel {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.2;
+  max-width: 4.6rem;
+}
+
+.stats {
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.stats li {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.22rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--soft-2);
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: auto;
+  padding-top: 0.45rem;
+}
+
+.btnPrimary,
+.btnGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 1.15rem;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.btnPrimary {
+  background: var(--fg);
+  color: #fff;
+  border: 1px solid var(--fg);
+}
+
+.btnPrimary:hover {
+  background: #222;
+}
+
+.btnGhost {
+  background: var(--soft-2);
+  color: var(--fg);
+  border: 1px solid var(--line);
+}
+
+.btnGhost:hover {
+  background: var(--soft);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.95rem;
+  margin-top: auto;
+  padding-top: 0.4rem;
+}
+
+.link {
+  color: var(--fg);
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* —— Bottom strip: intro | outlined quick links —— */
+
+.lookStrip {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  padding: 0.85rem 1rem;
+}
+
+.lookIntro {
+  flex: 0 1 11.5rem;
+  min-width: 8.5rem;
+}
+
+.lookTitle {
+  margin: 0 0 0.3rem;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+.lookLead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.lookList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.lookItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 100%;
+  min-height: 2.85rem;
+  padding: 0.55rem 0.78rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: #fff;
+  text-decoration: none;
+  color: var(--fg);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.lookItem:hover {
+  background: var(--soft);
+  border-color: #c4c4c4;
+}
+
+.lookIcon {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.lookCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.lookLabel {
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.lookPath {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.15;
+}
+
+/* —— Responsive —— */
+
+@media (max-width: 980px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "text keywords"
+      "visual visual";
+  }
+
+  .heroText {
+    grid-area: text;
+  }
+
+  .keywords {
+    grid-area: keywords;
+  }
+
+  .heroVisualSlot {
+    grid-area: visual;
+    max-width: 28rem;
+    margin-left: 0;
+  }
+
+  .sergeBody {
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 1fr);
+    grid-template-areas:
+      "text text"
+      "knight flow";
+  }
+
+  .sergeBody .cardText {
+    grid-area: text;
+  }
+
+  .knightVisualSlot {
+    grid-area: knight;
+    min-height: 12rem;
+  }
+
+  .sergeFlow {
+    grid-area: flow;
+  }
+
+  .riskBody,
+  .siteBody {
+    grid-template-columns: 1fr;
+  }
+
+}
+
+@media (max-width: 900px) {
+  .labGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .lookList {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "text"
+      "visual";
+    gap: 0.75rem;
+  }
+
+  .keywords { display: none; }
+
+  .heroVisualSlot {
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .sergeBody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .knightVisualSlot {
+    min-height: 0;
+    max-height: 10rem;
+  }
+
+  .ctaRow {
+    flex-direction: column;
+  }
+
+  .btnPrimary,
+  .btnGhost {
+    width: 100%;
+  }
+
+  .lookStrip {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .lookIntro {
+    flex: 1 1 100%;
+  }
+
+  .lookList {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}

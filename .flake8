@@ -1,5 +1,5 @@
 [flake8]
-application_import_names = api, chess, core, download, experience, notes
+application_import_names = api, chess, core, download, experience, incident, notes, telegram_bot
 enable-extensions = flake8-builtins, flake8-clean-block, flake8-commas, flake8-comprehensions,
     flake8-dunder-all, flake8-eradicate, flake8-expression-complexity, flake8-forbidden-func,
     flake8-import-order, flake8-quotes, flake8-return, flake8-use-pathlib, pep8-naming

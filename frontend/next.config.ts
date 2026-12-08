@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Django URLs use trailing slashes; Next's default slash redirects
   // fight APPEND_SLASH and loop on /download/* proxies.
+  // Never add /chess/play → /chess/play/ redirects: Next matches both and 308-loops.
   skipTrailingSlashRedirect: true,
   async rewrites() {
     return [

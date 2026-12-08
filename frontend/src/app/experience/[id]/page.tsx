@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/SiteShell";
 import { ApiError } from "@/lib/api";
-import { formatBytes, formatDate, getExperienceDetail } from "@/lib/portfolio";
+import { formatBytes, formatDate, formatExperiencePeriod, getExperienceDetail } from "@/lib/portfolio";
 import type { ExperienceDetail, ExperienceDocument } from "@/lib/types";
 import { ShareExperienceButton } from "../ShareExperienceButton";
 import styles from "../experience.module.css";
@@ -82,40 +82,6 @@ function DocumentCard({ doc }: { doc: ExperienceDocument }) {
   );
 }
 
-function previewFrameAccentClass(accent: string) {
-  if (accent === "blue") return styles.previewFrameBlue;
-  if (accent === "red") return styles.previewFrameRed;
-  return styles.previewFrameOrdinary;
-}
-
-function HeroPreview({ item }: { item: ExperienceDetail }) {
-  const primary = item.documents[0];
-  return (
-    <div className={styles.preview} aria-hidden>
-      <div
-        className={`${styles.previewFrame} ${previewFrameAccentClass(item.card_accent)}`}
-      >
-        <div className={styles.previewMark}>
-          {item.experience_type === "certification"
-            ? "DOC"
-            : item.company.slice(0, 2).toUpperCase()}
-        </div>
-        <p className={styles.previewLabel}>
-          {TYPE_LABELS[item.experience_type] || item.experience_type_display}
-        </p>
-        <p className={styles.previewTitle}>{item.title}</p>
-        <p className={styles.previewMeta}>
-          {item.company}
-          <br />
-          {primary
-            ? primary.title || primary.filename
-            : item.duration_display}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 export async function generateMetadata({ params }: { params: Params }) {
   try {
     const { id } = await params;
@@ -123,6 +89,7 @@ export async function generateMetadata({ params }: { params: Params }) {
     return {
       title: `${item.title} — ${item.company} | Serge Evdokimov`,
       description: item.description.slice(0, 140) || item.title,
+      alternates: { canonical: `/experience/${item.id}` },
     };
   } catch {
     return { title: "Опыт — Serge Evdokimov" };
@@ -157,21 +124,15 @@ export default async function ExperienceDetailPage({
         </Link>
 
         <section className={styles.heroCase}>
-          <HeroPreview item={item} />
-
           <div className={styles.heroCopy}>
             <div className={styles.badgeRow}>
               <span className={styles.badge}>{typeLabel}</span>
-              {item.currently_working ? (
-                <span className={`${styles.badge} ${styles.badgeDark}`}>
-                  Сейчас
-                </span>
-              ) : null}
+
             </div>
 
             <h1 className={styles.caseTitle}>{item.title}</h1>
-            <p className={styles.caseCompany}>{item.company}</p>
-            <p className={styles.casePeriod}>{item.duration_display}</p>
+            {item.company && item.company !== item.title && <p className={styles.caseCompany}>{item.company}</p>}
+            <p className={styles.casePeriod}>{formatExperiencePeriod(item)}</p>
 
             <div className={styles.actions}>
               {primaryDoc ? (
@@ -275,7 +236,7 @@ export default async function ExperienceDetailPage({
                 </li>
                 <li>
                   <strong>Период</strong>
-                  <span>{item.duration_display}</span>
+                  <span>{formatExperiencePeriod(item)}</span>
                 </li>
                 <li>
                   <strong>Организация</strong>

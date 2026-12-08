@@ -38,6 +38,11 @@ urlpatterns = [
         name="ops_dashboard",
     ),
     path(
+        "admin/ops/sergebot/",
+        core.views.SergeBotOpsView.as_view(),
+        name="ops_sergebot",
+    ),
+    path(
         "admin/dj-control-room/",
         include(
             (
@@ -61,7 +66,9 @@ urlpatterns = [
     ),
     path("admin/", admin.site.urls),
     path("api/", include("api.urls")),
+    path("api/incident/", include("incident.urls")),
     path("download/", include(download.urls)),
+    path("telegram/", include("telegram_bot.urls")),
 ]
 
 admin.site.__class__ = AdminSiteOTPRequired

@@ -11,14 +11,18 @@ export function getCsrfToken(): string | null {
 }
 
 /**
- * Ensure csrftoken exists (StaffMeView sets it via ensure_csrf_cookie).
- * Safe to call on staff pages that already passed requireVerifiedStaff.
+ * Ensure csrftoken exists via a GET that sets ensure_csrf_cookie.
+ *
+ * Staff pages: default `/api/auth/me/`.
+ * Public forms (e.g. /hacked): pass `/api/incident/`.
  */
-export async function ensureCsrfCookie(): Promise<string | null> {
+export async function ensureCsrfCookie(
+  seedUrl = "/api/auth/me/",
+): Promise<string | null> {
   const existing = getCsrfToken();
   if (existing) return existing;
 
-  await fetch("/api/auth/me/", {
+  await fetch(seedUrl, {
     method: "GET",
     credentials: "include",
     headers: { Accept: "application/json" },

@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import { SITE_ORIGIN } from "@/lib/site";
 
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_ORIGIN),
   title: "Serge Evdokimov",
   description: "Портфолио: разработка и информационная безопасность",
 };

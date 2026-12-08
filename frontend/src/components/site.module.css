@@ -228,6 +228,7 @@
 .footer {
   border-top: 1px solid var(--line);
   margin-top: auto;
+  scroll-margin-block-start: calc(5.5rem + env(safe-area-inset-top, 0px));
 }
 
 .footerInner {
@@ -332,4 +333,95 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+}
+
+.technicalNav {
+  position: relative;
+}
+
+.technicalNav summary {
+  cursor: pointer;
+  min-height: 2rem;
+  padding: 0.35rem 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.technicalNav summary:hover,
+.technicalNav summary.navActive {
+  color: var(--fg);
+}
+
+.technicalLinks {
+  display: grid;
+  padding-left: 1rem;
+}
+
+.navMobile .technicalNav summary {
+  min-height: 44px;
+  padding: 0.55rem 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.navMobile {
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+}
+
+@media (min-width: 860px) {
+  .technicalLinks {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: max-content;
+    padding: 0.5rem 1rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 8px 20px rgb(0 0 0 / 8%);
+  }
+}
+
+.requestPath {
+  margin-bottom: 1.5rem;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.requestPath h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem;
+}
+
+.requestPath ol {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.requestPath li {
+  min-width: 0;
+  padding: 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--soft);
+  text-align: center;
+  font-weight: 600;
+}
+
+.requestPath p {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+}
+
+@media (max-width: 420px) {
+  .requestPath ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

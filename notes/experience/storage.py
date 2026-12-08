@@ -27,10 +27,14 @@ class PrivateExperienceDocumentStorage(FileSystemStorage):
         )
 
     def url(self, name):
-        # No public URL — callers must use /download/... endpoints.
-        raise ValueError(
-            "Experience documents are private; use the download view URL.",
-        )
+        """
+        No public MEDIA URL (base_url=None).
+
+        Return empty string instead of raising so Django admin widgets
+        (ClearableFileInput / FieldFile.url) do not 500. Real access is
+        only via download.views (+ HMAC token).
+        """
+        return ""
 
 
 def private_document_storage():

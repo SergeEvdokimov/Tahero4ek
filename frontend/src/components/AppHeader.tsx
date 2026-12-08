@@ -2,7 +2,14 @@ import { getVerifiedStaffOrNull } from "@/lib/staff";
 import { SiteHeader } from "./SiteHeader";
 
 type AppHeaderProps = {
-  active?: "home" | "experience" | "chess";
+  active?:
+    | "home"
+    | "experience"
+    | "chess"
+    | "projects"
+    | "security"
+    | "hacked"
+    | "architecture";
 };
 
 export async function AppHeader({ active }: AppHeaderProps) {

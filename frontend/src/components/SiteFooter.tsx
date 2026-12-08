@@ -1,4 +1,5 @@
 import { CopyrightYears } from "@/components/CopyrightYears";
+import packageInfo from "../../package.json";
 import styles from "./site.module.css";
 
 type SiteFooterProps = {
@@ -18,10 +19,10 @@ const QUOTES = [
 
 export function SiteFooter({ showQuotes = true }: SiteFooterProps) {
   return (
-    <footer className={styles.footer} id="contacts">
+    <footer className={styles.footer} id="contacts" tabIndex={-1}>
       <div className={styles.footerInner}>
         <div className={styles.footerTop}>
-          <a href="mailto:serge2k7@gmail.com">serge2k7@gmail.com</a>
+          <a href="mailto:SergeyEwdokimow@ya.ru">SergeyEwdokimow@ya.ru</a>
           <a
             href="https://t.me/SergeEvdokimov"
             target="_blank"
@@ -36,7 +37,16 @@ export function SiteFooter({ showQuotes = true }: SiteFooterProps) {
           >
             GitHub
           </a>
-          <span>Saint Petersburg</span>
+          <a
+            href="https://spb.hh.ru/resume/bd7af406ff0ffbae8d0039ed1f483647666f63"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Резюме на HeadHunter"
+          >
+            HH
+          </a>
+          <a href="/projects">Лаборатория</a>
+          <a href="/architecture">Архитектура</a>
         </div>
         {showQuotes ? (
           <div className={styles.footerQuotes}>
@@ -50,7 +60,7 @@ export function SiteFooter({ showQuotes = true }: SiteFooterProps) {
         ) : null}
         <div className={styles.footerBottom}>
           <span>
-            © <CopyrightYears /> Serge Evdokimov
+            © <CopyrightYears /> Serge Evdokimov{` · v${packageInfo.version}`}
           </span>
           <span>Код. Архитектура. Безопасность.</span>
         </div>

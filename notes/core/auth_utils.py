@@ -1,11 +1,14 @@
 __all__ = [
+    "get_axes_client_ip",
     "get_request_client_ip",
+    "peer_is_trusted",
     "staff_may_manage_documents",
     "verified_staff_required",
     "require_verified_staff_patterns",
 ]
 
 import ipaddress
+import socket
 
 from django.conf import settings
 from django.contrib.auth.decorators import user_passes_test
@@ -38,7 +41,7 @@ def _trusted_proxy_networks():
     return tuple(networks)
 
 
-def _peer_is_trusted(remote: str) -> bool:
+def peer_is_trusted(remote: str) -> bool:
     if remote in _trusted_proxy_ips():
         return True
 
@@ -55,19 +58,49 @@ def get_request_client_ip(request):
     Client IP for rate limits and security alerts.
 
     X-Forwarded-For is honored only when REMOTE_ADDR is a trusted reverse
-    proxy (loopback or Docker/private CIDR). Otherwise REMOTE_ADDR is used
-    so clients cannot rotate rate-limit buckets by spoofing XFF.
+    proxy (loopback or this project's compose network CIDR). Otherwise
+    REMOTE_ADDR is used so clients cannot rotate rate-limit buckets by
+    spoofing XFF.
     """
     if request is None:
         return "unknown"
 
     remote = (request.META.get("REMOTE_ADDR") or "").strip() or "unknown"
-    if _peer_is_trusted(remote):
+    if peer_is_trusted(remote):
         forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
         if forwarded_for:
             return forwarded_for.split(",")[0].strip() or remote
 
     return remote
+
+
+def _parse_ip(value: str) -> str | None:
+    if "%" in value:
+        return None
+
+    try:
+        return str(ipaddress.ip_address(value.strip()))
+    except ValueError:
+        return None
+
+
+def get_axes_client_ip(request) -> str | None:
+    peer = _parse_ip(request.META.get("REMOTE_ADDR", ""))
+    forwarded = _parse_ip(request.META.get("HTTP_X_FORWARDED_FOR", ""))
+    proxy = settings.AXES_TRUSTED_PROXY_HOST
+    if not (peer and forwarded and proxy):
+        return peer
+
+    try:
+        addresses = socket.getaddrinfo(proxy, None, type=socket.SOCK_STREAM)
+    except socket.gaierror:
+        return peer
+
+    # Nginx overwrites X-Forwarded-For with a single address.
+    if any(_parse_ip(address[4][0]) == peer for address in addresses):
+        return forwarded
+
+    return peer
 
 
 def staff_may_manage_documents(user):

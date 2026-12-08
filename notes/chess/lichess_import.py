@@ -2,6 +2,7 @@ __all__ = [
     "LICHESS_USERNAME_DEFAULT",
     "LichessImportError",
     "parse_pgn_tags",
+    "infer_time_control_from_tags",
     "build_game_fields_from_pgn",
     "fetch_lichess_pgn",
     "import_lichess_game",
@@ -146,21 +147,17 @@ def _parse_rating_diff(value: str | None) -> int | None:
         return None
 
 
-def _infer_time_control(tags: dict[str, str]) -> str:
-    event = (tags.get("Event") or "").lower()
-    for key in ("bullet", "blitz", "rapid", "classical"):
-        if key in event:
-            return key
+def _time_control_from_clock(raw: str) -> str | None:
+    """Map PGN TimeControl base seconds to a portfolio bucket, or None."""
+    value = (raw or "").strip()
+    if not value or value == "-":
+        return None
 
-    raw = (tags.get("TimeControl") or "").strip()
-    if not raw or raw == "-":
-        return chess.models.ChessRating.TimeControl.BLITZ
-
-    base = raw.split("+", 1)[0].strip()
+    base = value.split("+", 1)[0].strip()
     try:
         seconds = int(base)
     except ValueError:
-        return chess.models.ChessRating.TimeControl.BLITZ
+        return None
 
     if seconds < 180:
         return chess.models.ChessRating.TimeControl.BULLET
@@ -174,11 +171,46 @@ def _infer_time_control(tags: dict[str, str]) -> str:
     return chess.models.ChessRating.TimeControl.CLASSICAL
 
 
+def _time_control_from_event(event: str) -> str | None:
+    text = (event or "").lower()
+    for key in ("bullet", "blitz", "rapid", "classical"):
+        if key in text:
+            return key
+
+    return None
+
+
+def infer_time_control_from_tags(tags: dict[str, str]) -> str:
+    """Infer control from PGN tags.
+
+    Prefer ``TimeControl`` (clocks) when it conflicts with ``Event``.
+    That keeps bullet games out of the blitz ML queue when Event is stale
+    or manually wrong in the DB copy.
+    """
+    from_event = _time_control_from_event(tags.get("Event") or "")
+    from_clock = _time_control_from_clock(tags.get("TimeControl") or "")
+
+    if from_clock and from_event and from_clock != from_event:
+        return from_clock
+
+    if from_event:
+        return from_event
+
+    if from_clock:
+        return from_clock
+
+    return chess.models.ChessRating.TimeControl.BLITZ
+
+
+def _infer_time_control(tags: dict[str, str]) -> str:
+    return infer_time_control_from_tags(tags)
+
+
 def _count_moves(pgn: str) -> int | None:
     body = _TAG_RE.sub("", pgn or "").strip()
     if not body:
         return None
-    # Count White move numbers: "1.", "12." etc.
+
     numbers = re.findall(r"\b(\d+)\.(?:\.\.)?\s", body)
     if not numbers:
         return None
@@ -262,7 +294,7 @@ def build_game_fields_from_pgn(
         "rating_delta": rating_delta,
         "result": _result_for_side(tags.get("Result", ""), i_am_white),
         "platform": chess.models.ChessRating.Platform.LICHESS,
-        "time_control": _infer_time_control(tags),
+        "time_control": infer_time_control_from_tags(tags),
         "opening": (tags.get("Opening") or "")[:100],
         "moves": _count_moves(pgn),
         "pgn": pgn.strip(),
@@ -345,7 +377,6 @@ def unique_slug_for(
     fallback: str = "game",
     exclude_pk=None,
 ) -> str:
-    # SlugField is ASCII-only; Cyrillic titles must fall back.
     slug = slugify(base)[:180]
     if not slug:
         slug = slugify(fallback)[:180] or "game"
@@ -372,9 +403,10 @@ def import_lichess_game(
     is_featured: bool = False,
     show_on_home: bool = False,
     generate_description: bool = False,
+    ready_to_publish: bool = True,
     quota_user_id=None,
 ) -> chess.models.SpecialGame:
-    """Import a Lichess game. Empty description always queues GigaChat."""
+    """Import a Lichess game and queue optional post-processing."""
     game_url = (game_url or "").strip()
     if not game_url:
         raise LichessImportError("Укажи ссылку на партию Lichess.")
@@ -399,7 +431,6 @@ def import_lichess_game(
 
     pgn = fetch_lichess_pgn(lichess_id)
     fields = build_game_fields_from_pgn(pgn)
-    # Prefer side from PGN (authoritative); paste /white|/black is optional UX.
     my_color = fields.pop("my_color", None) or pasted["color"] or "white"
 
     title = (title or "").strip()
@@ -411,8 +442,9 @@ def import_lichess_game(
             result=fields["result"],
         )
 
+    # Empty description → GigaChat queue (same as staff/admin form).
     generate_description = not bool(description)
-    ready_to_publish = True
+    ready_to_publish = bool(ready_to_publish)
     fallback_slug = f"lichess-{lichess_id}"
     slug_base = title or fallback_slug
     canonical_url = build_lichess_game_url(
@@ -455,6 +487,17 @@ def import_lichess_game(
                 game,
                 quota_user_id=quota_user_id,
             )
+
+    # Post-game ML: separate Lichess export with clocks; never blocks import.
+    try:
+        from chess.risk_tasks import schedule_risk_analysis
+
+        schedule_risk_analysis(game)
+    except Exception:
+        logger.exception(
+            "Risk analysis scheduling failed after import for %s",
+            lichess_id,
+        )
 
     try:
         chess.lichess_thumbs.fetch_lichess_board_thumb(game)

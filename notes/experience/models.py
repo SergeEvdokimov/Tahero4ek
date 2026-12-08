@@ -57,6 +57,13 @@ class Experience(django.db.models.Model):
         blank=True,
     )
 
+    highlight = django.db.models.CharField(
+        max_length=160,
+        blank=True,
+        verbose_name="Превью для главной",
+        help_text="Одна строка для главной",
+    )
+
     experience_type = django.db.models.CharField(
         max_length=20,
         choices=EXPERIENCE_TYPES,

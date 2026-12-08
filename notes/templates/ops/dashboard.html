@@ -23,6 +23,7 @@
         <span class="ops-clock">{{ checked_at|date:"H:i:s" }} · auto {{ refresh_seconds }}s</span>
         <nav class="ops-topnav" aria-label="Ops nav">
           <a class="is-active" href="{% url 'ops_dashboard' %}">Operations</a>
+          <a href="{% url 'ops_sergebot' %}">SergeBot</a>
           <a href="{% url 'dj_celery_panel:index' %}">Celery</a>
           <a href="{% url 'admin:index' %}">Admin</a>
         </nav>

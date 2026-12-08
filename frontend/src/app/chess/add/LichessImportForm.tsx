@@ -81,7 +81,6 @@ export function LichessImportForm() {
   useEffect(() => {
     if (!error) return;
 
-    setToastLeaving(false);
     const leaveTimer = window.setTimeout(() => setToastLeaving(true), 4600);
     const clearTimer = window.setTimeout(() => {
       setError(null);
@@ -111,7 +110,7 @@ export function LichessImportForm() {
       }
 
       const response = await fetch(
-        `${getApiBaseUrl()}/staff/chess/games/import`,
+        `${getApiBaseUrl()}/staff/chess/games/import/`,
         {
           method: "POST",
           credentials: "include",

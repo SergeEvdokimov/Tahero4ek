@@ -10,6 +10,9 @@ import urllib.request
 
 import django.conf
 import django.core.signals
+from django.db import DatabaseError, transaction
+
+from core.logging_events import current_request_id
 
 logger = logging.getLogger(__name__)
 
@@ -40,21 +43,67 @@ def _in_http_request():
     return getattr(_request_depth, "n", 0) > 0
 
 
-def send_telegram_message(text, *, parse_mode="HTML"):
-    """Send via deploy/CI Telegram bot. No-op if secrets are unset."""
-    token = django.conf.settings.TELEGRAM_BOT_TOKEN
-    chat_id = django.conf.settings.TELEGRAM_CHAT_ID
+def _alerts_enabled() -> bool:
+    """Prod/ops only: never spam Telegram from local DEBUG runserver."""
+    settings = django.conf.settings
+    token = getattr(settings, "TELEGRAM_BOT_TOKEN", "") or ""
+    chat_id = getattr(settings, "TELEGRAM_CHAT_ID", "") or ""
     if not token or not chat_id:
         return False
 
-    payload = urllib.parse.urlencode(
-        {
-            "chat_id": chat_id,
-            "text": text,
-            "parse_mode": parse_mode,
-            "disable_web_page_preview": "true",
-        },
-    ).encode("utf-8")
+    # Local `runserver` / DEBUG. Tests keep DEBUG=True but set RUNNING_TESTS.
+    if getattr(settings, "DEBUG", False) and not getattr(
+        settings,
+        "RUNNING_TESTS",
+        False,
+    ):
+        return False
+
+    return True
+
+
+def send_telegram_message(text, *, parse_mode="HTML", chat_id=None):
+    """
+    Send via the shared Telegram bot token.
+
+    Alerts (no chat_id): require TELEGRAM_CHAT_ID and prod/ops enablement.
+    Bot replies (explicit chat_id): require only TELEGRAM_BOT_TOKEN so the
+    admin bot can DM operators independently of the alert channel.
+    """
+    token = getattr(django.conf.settings, "TELEGRAM_BOT_TOKEN", "") or ""
+    if not token:
+        return False
+
+    if chat_id is None:
+        if not _alerts_enabled():
+            return False
+
+        target_chat = django.conf.settings.TELEGRAM_CHAT_ID
+    else:
+        # Local DEBUG still skips alert-channel spam; explicit DM chat_id
+        # is used by the admin bot and must work in tests / ops containers.
+        if (
+            getattr(django.conf.settings, "DEBUG", False)
+            and not getattr(django.conf.settings, "RUNNING_TESTS", False)
+            and not getattr(
+                django.conf.settings,
+                "TELEGRAM_BOT_ALLOW_DEBUG",
+                False,
+            )
+        ):
+            return False
+
+        target_chat = chat_id
+
+    fields = {
+        "chat_id": target_chat,
+        "text": text,
+        "disable_web_page_preview": "true",
+    }
+    if parse_mode:
+        fields["parse_mode"] = parse_mode
+
+    payload = urllib.parse.urlencode(fields).encode("utf-8")
     request = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/sendMessage",
         data=payload,
@@ -71,12 +120,10 @@ def send_telegram_message(text, *, parse_mode="HTML"):
         urllib.error.URLError,
         TimeoutError,
         json.JSONDecodeError,
-    ) as error:
-        logger.warning("Telegram notification failed: %s", error)
+    ):
         return False
 
     if not body.get("ok"):
-        logger.warning("Telegram API error: %s", body)
         return False
 
     return True
@@ -99,9 +146,36 @@ def schedule_telegram_message(text, *, parse_mode="HTML"):
     by api.telegram.org. Celery and management commands have no request
     cycle, so send immediately.
     """
-    token = django.conf.settings.TELEGRAM_BOT_TOKEN
-    chat_id = django.conf.settings.TELEGRAM_CHAT_ID
-    if not token or not chat_id:
+    if django.conf.settings.TELEGRAM_QUEUE_ALERTS:
+        if django.conf.settings.DEBUG:
+            return False
+
+        from core.models import TelegramAlert
+        from core.tasks import deliver_telegram_alert
+
+        try:
+            alert = TelegramAlert.objects.create(
+                text=text,
+                parse_mode=parse_mode,
+                request_id=current_request_id.get(),
+            )
+            transaction.on_commit(
+                lambda: deliver_telegram_alert.apply_async(
+                    args=(alert.pk,),
+                    retry=False,
+                ),
+                robust=True,
+            )
+        except DatabaseError:
+            logger.exception(
+                "Could not persist a Telegram alert",
+                extra={"event": "telegram.enqueue_failed"},
+            )
+            return False
+
+        return True
+
+    if not _alerts_enabled():
         return False
 
     if not _in_http_request():

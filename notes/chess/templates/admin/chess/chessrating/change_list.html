@@ -1,0 +1,37 @@
+{% extends "admin/change_list.html" %}
+
+{% block content %}
+  <div class="lichess-rating-sync-bar">
+    <form
+      method="post"
+      action="{% url 'admin:chess_chessrating_sync_lichess' %}"
+    >
+      {% csrf_token %}
+      <button type="submit" class="button default">
+        Обновить рейтинги с Lichess
+      </button>
+    </form>
+  </div>
+  {{ block.super }}
+{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <style>
+    .lichess-rating-sync-bar {
+      margin: 0 0 1rem;
+      clear: both;
+    }
+    .lichess-rating-sync-bar form {
+      display: inline-block;
+      margin: 0;
+    }
+    .lichess-rating-sync-bar .button {
+      height: auto;
+      line-height: 1.2;
+      padding: 0.55rem 1rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+  </style>
+{% endblock %}

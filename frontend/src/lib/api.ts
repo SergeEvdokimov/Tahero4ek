@@ -37,12 +37,12 @@ export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${getApiBaseUrl()}${normalizedPath}`;
 
   const response = await fetch(url, {
+    cache: "no-store",
     ...init,
     headers: {
       Accept: "application/json",
       ...(init?.headers || {}),
     },
-    cache: "no-store",
   });
 
   if (!response.ok) {
@@ -50,6 +50,43 @@ export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
       `API ${normalizedPath} failed with ${response.status}`,
       response.status,
     );
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export async function apiPost<T>(
+  path: string,
+  body: unknown,
+  init?: RequestInit,
+): Promise<T> {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const url = `${getApiBaseUrl()}${normalizedPath}`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    credentials: "include",
+    ...init,
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(init?.headers || {}),
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    let detail = `API ${normalizedPath} failed with ${response.status}`;
+    try {
+      const payload = (await response.json()) as { detail?: unknown };
+      if (typeof payload?.detail === "string" && payload.detail.trim()) {
+        detail = payload.detail;
+      }
+    } catch {
+      /* keep default */
+    }
+    throw new ApiError(detail, response.status);
   }
 
   return response.json() as Promise<T>;

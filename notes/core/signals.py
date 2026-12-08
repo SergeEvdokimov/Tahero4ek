@@ -2,7 +2,6 @@ __all__ = [
     "notify_staff_verified_login",
     "notify_staff_otp_failure",
     "notify_login_brute_force",
-    "notify_request_exception",
     "notify_axes_lockout",
     "reset_login_failure_counter",
 ]
@@ -10,13 +9,10 @@ __all__ = [
 import hashlib
 import html
 import logging
-import sys
-import traceback
 
 import axes.signals
 import django.contrib.auth.signals
 import django.core.cache
-import django.core.signals
 import django.dispatch
 import two_factor.signals
 
@@ -33,8 +29,6 @@ OTP_FAILURE_ALERT_THRESHOLD = 3
 OTP_FAILURE_CACHE_TTL = 3600
 OTP_FAILURE_ALERT_COOLDOWN = 900
 
-# Same fingerprint (method+path+exc) at most once per window; avoids floods.
-EXCEPTION_ALERT_COOLDOWN = 300
 LOCKOUT_ALERT_COOLDOWN = 300
 
 
@@ -54,28 +48,10 @@ def _otp_failure_alert_cache_key(client_ip):
     return f"otp_fail_alert:{client_ip}"
 
 
-def _exception_alert_cache_key(fingerprint):
-    digest = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
-    return f"tg_exc_alert:{digest}"
-
-
 def _lockout_alert_cache_key(username, ip_address):
     raw = f"{username or ''}:{ip_address or ''}"
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
     return f"tg_lockout_alert:{digest}"
-
-
-def _short_traceback(exc_type, exc_value, exc_tb, *, max_chars=500):
-    if exc_type is None:
-        return ""
-
-    lines = traceback.format_exception(exc_type, exc_value, exc_tb)
-    # Last frames only — enough to spot the raise site, not a full dump.
-    snippet = "".join(lines[-3:]).strip()
-    if len(snippet) > max_chars:
-        return snippet[-max_chars:]
-
-    return snippet
 
 
 def _login_method_label(device):
@@ -108,18 +84,15 @@ def notify_staff_verified_login(sender, request, user, device, **kwargs):
     staff_label = "superuser" if user.is_superuser else "staff"
     method_label = _login_method_label(device)
     logger.info(
-        "Staff 2FA login verified: user=%s (%s) ip=%s method=%s",
-        user.username,
-        staff_label,
-        client_ip,
-        method_label,
+        "Staff 2FA login verified",
+        extra={"event": "auth.staff_verified", "client_ip": client_ip},
     )
     message = (
         "<b>Вход в Django admin</b> (2FA подтверждён)\n"
-        f"<b>Пользователь:</b> {user.username} ({staff_label})\n"
+        f"<b>Пользователь:</b> {html.escape(user.username)} ({staff_label})\n"
         f"<b>Способ:</b> {method_label}\n"
         f"<b>IP:</b> <code>{client_ip}</code>\n"
-        f"<b>User-Agent:</b> {user_agent[:200]}"
+        f"<b>User-Agent:</b> {html.escape(user_agent[:200])}"
     )
     core.telegram_notify.schedule_telegram_message(message)
 
@@ -150,10 +123,12 @@ def notify_staff_otp_failure(request, user):
 
     user_agent = request.META.get("HTTP_USER_AGENT", "unknown")
     logger.warning(
-        "Staff OTP failure threshold: user=%s ip=%s failures=%s",
-        getattr(user, "username", "?"),
-        client_ip,
-        failure_count,
+        "Staff OTP failure threshold",
+        extra={
+            "event": "auth.otp_threshold",
+            "client_ip": client_ip,
+            "attempts": failure_count,
+        },
     )
     message = (
         "<b>Подозрительная активность: подбор 2FA-кода</b>\n"
@@ -195,51 +170,22 @@ def notify_login_brute_force(sender, credentials, request, **kwargs):
 
     user_agent = request.META.get("HTTP_USER_AGENT", "unknown")
     logger.warning(
-        "Login brute-force threshold reached: username=%s ip=%s failures=%s",
-        username,
-        client_ip,
-        failure_count,
+        "Login failure threshold",
+        extra={
+            "event": "auth.login_threshold",
+            "client_ip": client_ip,
+            "attempts": failure_count,
+        },
     )
     message = (
         "<b>Подозрительная активность: подбор пароля</b>\n"
-        f"<b>Логин:</b> <code>{username}</code>\n"
+        f"<b>Логин:</b> <code>{html.escape(str(username)[:150])}</code>\n"
         f"<b>IP:</b> <code>{client_ip}</code>\n"
         f"<b>Неудачных попыток:</b> {failure_count}\n"
-        f"<b>User-Agent:</b> {user_agent[:200]}"
+        f"<b>User-Agent:</b> {html.escape(user_agent[:200])}"
     )
     core.telegram_notify.schedule_telegram_message(message)
     django.core.cache.cache.set(alert_key, True, LOGIN_FAILURE_ALERT_COOLDOWN)
-
-
-@django.dispatch.receiver(django.core.signals.got_request_exception)
-def notify_request_exception(sender, request, **kwargs):
-    exc_type, exc_value, exc_tb = sys.exc_info()
-    if exc_type is None:
-        return
-
-    method = getattr(request, "method", "?") if request is not None else "?"
-    path = getattr(request, "path", "?") if request is not None else "?"
-    exc_name = getattr(exc_type, "__name__", str(exc_type))
-    exc_msg = str(exc_value)[:300] if exc_value is not None else ""
-    fingerprint = f"{method}:{path}:{exc_name}:{exc_msg}"
-
-    alert_key = _exception_alert_cache_key(fingerprint)
-    if django.core.cache.cache.get(alert_key):
-        return
-
-    tb_snippet = _short_traceback(exc_type, exc_value, exc_tb)
-    message = (
-        "<b>Django 500 / uncaught exception</b>\n"
-        f"<b>Method:</b> <code>{html.escape(method)}</code>\n"
-        f"<b>Path:</b> <code>{html.escape(path)}</code>\n"
-        f"<b>Exception:</b> <code>{html.escape(exc_name)}</code>\n"
-        f"<b>Message:</b> {html.escape(exc_msg)}"
-    )
-    if tb_snippet:
-        message += f"\n<pre>{html.escape(tb_snippet)}</pre>"
-
-    core.telegram_notify.schedule_telegram_message(message)
-    django.core.cache.cache.set(alert_key, True, EXCEPTION_ALERT_COOLDOWN)
 
 
 @django.dispatch.receiver(axes.signals.user_locked_out)
@@ -261,10 +207,8 @@ def notify_axes_lockout(
         user_agent = request.META.get("HTTP_USER_AGENT", "unknown")
 
     logger.warning(
-        "django-axes lockout: username=%s ip=%s path=%s",
-        username or "unknown",
-        ip_address or "unknown",
-        path,
+        "Login locked",
+        extra={"event": "auth.lockout", "client_ip": ip_address},
     )
     message = (
         "<b>django-axes: аккаунт заблокирован</b>\n"

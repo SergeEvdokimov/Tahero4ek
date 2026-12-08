@@ -13,8 +13,10 @@ export type ExperienceCard = {
   currently_working: boolean;
   duration_display: string;
   description: string;
+  highlight: string;
   experience_type: string;
   experience_type_display: string;
+  card_accent: string;
   document_count: number;
   skills: ExperienceSkill[];
   skills_total: number;
@@ -51,6 +53,7 @@ export type ExperienceDetail = {
   currently_working: boolean;
   duration_display: string;
   description: string;
+  highlight: string;
   experience_type: string;
   experience_type_display: string;
   card_accent: string;

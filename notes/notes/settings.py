@@ -5,6 +5,8 @@ import sys
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
+from core.logging_events import logging_config
+
 __all__ = [
     "BASE_DIR",
     "get_from_env",
@@ -15,6 +17,10 @@ __all__ = [
     "DEBUG",
     "RUNNING_TESTS",
     "INSTALLED_APPS",
+    "TELEGRAM_OWNER_ID",
+    "TELEGRAM_EXPECTED_OWNER_ID",
+    "TELEGRAM_WEBHOOK_SECRET",
+    "TELEGRAM_WEBHOOK_HEADER_SECRET",
     "MIDDLEWARE",
     "ROOT_URLCONF",
     "TEMPLATES",
@@ -48,6 +54,7 @@ __all__ = [
     "SESSION_SAVE_EVERY_REQUEST",
     "TELEGRAM_BOT_TOKEN",
     "TELEGRAM_CHAT_ID",
+    "TELEGRAM_QUEUE_ALERTS",
     "GIGACHAT_CREDENTIALS",
     "GIGACHAT_SCOPE",
     "GIGACHAT_MODEL",
@@ -64,6 +71,8 @@ __all__ = [
     "CELERY_RESULT_EXPIRES",
     "DJ_CELERY_PANEL_SETTINGS",
     "AUTHENTICATION_BACKENDS",
+    "AXES_CLIENT_IP_CALLABLE",
+    "AXES_TRUSTED_PROXY_HOST",
     "AXES_FAILURE_LIMIT",
     "AXES_COOLOFF_TIME",
     "AXES_LOCKOUT_PARAMETERS",
@@ -91,7 +100,13 @@ RUNNING_TESTS = os.environ.get("DJANGO_TESTING", "").lower() in (
 
 DEV_INSECURE_SECRET_KEY = "dev-only-insecure-key-do-not-use-in-production"
 MIN_SECRET_KEY_LENGTH = 50
-INSECURE_SECRET_KEYS = frozenset({"csgo", DEV_INSECURE_SECRET_KEY})
+INSECURE_SECRET_KEYS = frozenset(
+    {
+        "csgo",
+        DEV_INSECURE_SECRET_KEY,
+        "replace-with-50-plus-random-characters-xxxxxxxxxxxxxxxxxx",
+    },
+)
 
 
 def get_from_env(variable, default):
@@ -183,7 +198,7 @@ else:
     POSTGRE_PORT = require_env("POSTGRE_PORT")
 
 # Lichess account used when importing games / mapping White/Black.
-LICHESS_USERNAME = os.environ.get("LICHESS_USERNAME", "").strip()
+LICHESS_USERNAME = os.environ.get("LICHESS_USERNAME", "serge2k7").strip()
 
 
 INSTALLED_APPS = [
@@ -192,6 +207,8 @@ INSTALLED_APPS = [
     "chess.apps.ChessConfig",
     "download.apps.DownloadConfig",
     "experience.apps.ExperienceConfig",
+    "incident.apps.IncidentConfig",
+    "telegram_bot.apps.TelegramBotConfig",
     "django_otp",
     "django_otp.plugins.otp_totp",
     "django_otp.plugins.otp_static",
@@ -231,18 +248,25 @@ REST_FRAMEWORK = {
         "user": "180/min",
         # Lichess import hits external HTTP — keep tight.
         "staff_import": "10/min",
+        # Staff-only rating refresh calls Lichess profile API.
+        "staff_rating_sync": "6/min",
         # Docker healthcheck is ~4/min on 127.0.0.1;
         # public probes share the nginx container IP.
         "health": "60/min",
+        # SergeBot move hits Stockfish — keep tight per IP.
+        "sergebot_move": "30/min",
     },
 }
 
 LOGIN_URL = "two_factor:login"
 LOGIN_REDIRECT_URL = "admin:index"
-OTP_TOTP_ISSUER = "your-domain.example"
+OTP_TOTP_ISSUER = "tahero4ek.ru"
 # Idle timeout for admin/staff: each request refreshes expiry.
-# After 15 minutes without activity the session cookie dies.
-SESSION_COOKIE_AGE = 15 * 60
+# After 1 hour without activity the session cookie dies.
+# Override with DJANGO_SESSION_COOKIE_AGE (seconds).
+SESSION_COOKIE_AGE = int(
+    os.environ.get("DJANGO_SESSION_COOKIE_AGE", str(60 * 60)) or str(60 * 60),
+)
 SESSION_SAVE_EVERY_REQUEST = True
 
 # Staff /admin/ops/ disk + backup probes (optional overrides).
@@ -250,7 +274,31 @@ OPS_DISK_PATH = os.environ.get("OPS_DISK_PATH", "").strip() or None
 OPS_BACKUP_DIR = os.environ.get("OPS_BACKUP_DIR", "").strip() or None
 
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_QUEUE_ALERTS = get_from_env("TELEGRAM_QUEUE_ALERTS", "false")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
+# Hard-coded production Owner telegram id. Bot container (non-DEBUG /
+# DJANGO_ENFORCE_NO_DEBUG) aborts startup if TELEGRAM_OWNER_ID ≠ this.
+TELEGRAM_EXPECTED_OWNER_ID = 0
+# Admin bot: Owner telegram id (bootstrap link to first superuser).
+TELEGRAM_OWNER_ID = os.environ.get("TELEGRAM_OWNER_ID", "").strip()
+# Path secret for POST /telegram/webhook/<secret>/
+TELEGRAM_WEBHOOK_SECRET = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
+# Mandatory in webhook mode: setWebhook secret_token →
+# X-Telegram-Bot-Api-Secret-Token. Bot entrypoint refuses empty when
+# non-DEBUG; view returns 403 if missing/wrong. Not used by polling.
+TELEGRAM_WEBHOOK_HEADER_SECRET = os.environ.get(
+    "TELEGRAM_WEBHOOK_HEADER_SECRET",
+    "",
+).strip()
+# Allow bot DMs while DEBUG=True (local webhook tests).
+TELEGRAM_BOT_ALLOW_DEBUG = get_from_env("TELEGRAM_BOT_ALLOW_DEBUG", "false")
+PUBLIC_SITE_ORIGIN = (
+    os.environ.get(
+        "PUBLIC_SITE_ORIGIN",
+        "https://tahero4ek.ru",
+    ).strip()
+    or "https://tahero4ek.ru"
+)
 
 GIGACHAT_CREDENTIALS = os.environ.get("GIGACHAT_CREDENTIALS", "").strip()
 GIGACHAT_SCOPE = os.environ.get(
@@ -313,6 +361,8 @@ AUTHENTICATION_BACKENDS = [
 
 # django-axes: блок после 5 неудач на 30 мин (по IP + username).
 # Telegram-алерт о подборе — отдельно, с 3-й попытки (см. core.signals).
+AXES_CLIENT_IP_CALLABLE = "core.auth_utils.get_axes_client_ip"
+AXES_TRUSTED_PROXY_HOST = os.environ.get("DJANGO_AXES_PROXY_HOST", "").strip()
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 0.5
 AXES_LOCKOUT_PARAMETERS = ["ip_address", "username"]
@@ -341,8 +391,10 @@ else:
     }
 
 MIDDLEWARE = [
+    "core.logging_events.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "core.middleware.ContentSecurityPolicyMiddleware",
+    "core.backup_lock.MediaBackupWriteMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -447,15 +499,14 @@ PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 PRIVATE_MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
 # Honor X-Forwarded-For only when the immediate peer is a trusted proxy.
-# Exact IPs plus CIDRs (Docker nginx is typically 172.16.0.0/12).
-# Spoofed XFF from a public REMOTE_ADDR is ignored. Nginx overwrites XFF.
+# Loopback + typical Docker bridge ranges. Nginx overwrites XFF from the
+# public edge; do not pin a custom compose subnet (that forced compose down
+# and took prod offline). Override via DJANGO_TRUSTED_PROXY_CIDRS if needed.
 TRUSTED_PROXY_IPS = ("127.0.0.1", "::1")
 _DEFAULT_TRUSTED_PROXY_CIDRS = (
     "127.0.0.1/32",
     "::1/128",
-    "10.0.0.0/8",
     "172.16.0.0/12",
-    "192.168.0.0/16",
 )
 _trusted_cidrs_env = os.environ.get("DJANGO_TRUSTED_PROXY_CIDRS", "").strip()
 if _trusted_cidrs_env:
@@ -468,101 +519,12 @@ else:
 
 ALLOWED_FILE_EXTENSIONS = ["pdf", "doc", "docx", "jpg", "jpeg", "png"]
 
-LOGS_DIR = BASE_DIR / "logs"
-LOGS_DIR.mkdir(parents=True, exist_ok=True)
+BACKUP_WRITE_LOCK = os.environ.get("DJANGO_BACKUP_WRITE_LOCK", "").strip()
+if BACKUP_WRITE_LOCK and not Path(BACKUP_WRITE_LOCK).exists():
+    Path(BACKUP_WRITE_LOCK).touch(mode=0o600)
 
-# Console: DEBUG locally; INFO in prod so systemd/journald captures app lines.
-_CONSOLE_LEVEL = "DEBUG" if DEBUG else "INFO"
-_DJANGO_LOGGER_LEVEL = "INFO" if DEBUG else "WARNING"
-_APP_HANDLERS = ["console", "app_file", "error_file"]
 
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "verbose": {
-            "format": "{asctime} {levelname} [{name}] {message}",
-            "datefmt": "%Y-%m-%d %H:%M:%S",
-            "style": "{",
-        },
-    },
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-            "level": _CONSOLE_LEVEL,
-            "formatter": "verbose",
-        },
-        "app_file": {
-            "class": "logging.handlers.RotatingFileHandler",
-            "filename": str(LOGS_DIR / "django.log"),
-            "level": "INFO",
-            "maxBytes": 5_000_000,
-            "backupCount": 5,
-            "encoding": "utf-8",
-            "formatter": "verbose",
-        },
-        "error_file": {
-            "class": "logging.handlers.RotatingFileHandler",
-            "filename": str(LOGS_DIR / "django_error.log"),
-            "level": "ERROR",
-            "maxBytes": 2_000_000,
-            "backupCount": 3,
-            "encoding": "utf-8",
-            "formatter": "verbose",
-        },
-    },
-    "loggers": {
-        "django": {
-            "handlers": _APP_HANDLERS,
-            "level": _DJANGO_LOGGER_LEVEL,
-            "propagate": False,
-        },
-        "django.request": {
-            "handlers": _APP_HANDLERS,
-            "level": "WARNING",
-            "propagate": False,
-        },
-        "django.security": {
-            "handlers": _APP_HANDLERS,
-            "level": "WARNING",
-            "propagate": False,
-        },
-        "axes": {
-            "handlers": _APP_HANDLERS,
-            "level": "WARNING",
-            "propagate": False,
-        },
-        "api": {
-            "handlers": _APP_HANDLERS,
-            "level": "INFO",
-            "propagate": False,
-        },
-        "chess": {
-            "handlers": _APP_HANDLERS,
-            "level": "INFO",
-            "propagate": False,
-        },
-        "core": {
-            "handlers": _APP_HANDLERS,
-            "level": "INFO",
-            "propagate": False,
-        },
-        "experience": {
-            "handlers": _APP_HANDLERS,
-            "level": "INFO",
-            "propagate": False,
-        },
-        "download": {
-            "handlers": _APP_HANDLERS,
-            "level": "WARNING",
-            "propagate": False,
-        },
-    },
-    "root": {
-        "handlers": ["error_file", "console"],
-        "level": "ERROR",
-    },
-}
+LOGGING = logging_config(BASE_DIR)
 
 
 if DEBUG:
@@ -572,13 +534,26 @@ if DEBUG:
 else:
     # ===== ОСНОВНЫЕ НАСТРОЙКИ HTTPS =====
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    # False while bootstrapping over plain HTTP (IP check before DNS/TLS).
+    # Docker/prod: keep DJANGO_SECURE_SSL_REDIRECT=False — nginx owns
+    # HTTP→HTTPS (ssl.conf.template). Django redirect breaks Next SSR
+    # calling http://web:8000. Default True only for non-Docker HTTPS.
+    # False also while bootstrapping over plain HTTP before DNS/TLS.
     SECURE_SSL_REDIRECT = get_from_env("DJANGO_SECURE_SSL_REDIRECT", "true")
     SESSION_COOKIE_SECURE = get_from_env(
         "DJANGO_SESSION_COOKIE_SECURE",
         "true",
     )
     CSRF_COOKIE_SECURE = get_from_env("DJANGO_CSRF_COOKIE_SECURE", "true")
+    # After TLS, enable_tls.sh sets DJANGO_ENFORCE_SECURE_COOKIES=True so a
+    # leftover bootstrap False cannot silently ship to production.
+    if get_from_env("DJANGO_ENFORCE_SECURE_COOKIES", "false"):
+        if not SESSION_COOKIE_SECURE or not CSRF_COOKIE_SECURE:
+            raise ImproperlyConfigured(
+                "SESSION_COOKIE_SECURE and CSRF_COOKIE_SECURE must be True "
+                "when DJANGO_ENFORCE_SECURE_COOKIES is set. "
+                "Remove bootstrap False lines from .env (defaults are True) "
+                "or run scripts/enable_tls.sh.",
+            )
 
     # ===== ЗАЩИТА ОТ АТАК =====
     SECURE_BROWSER_XSS_FILTER = True
@@ -597,8 +572,8 @@ else:
     SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 
     CSRF_TRUSTED_ORIGINS = [
-        "https://your-domain.example",
-        "https://www.your-domain.example",
+        "https://tahero4ek.ru",
+        "https://www.tahero4ek.ru",
     ]
     _extra_csrf = os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "")
     if _extra_csrf.strip():
@@ -641,4 +616,4 @@ else:
     USE_X_FORWARDED_HOST = True
     USE_X_FORWARDED_PORT = True
 
-    SITE_URL = "https://your-domain.example"
+    SITE_URL = "https://tahero4ek.ru"

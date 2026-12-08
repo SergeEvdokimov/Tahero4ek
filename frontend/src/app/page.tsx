@@ -3,15 +3,19 @@ import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { AppHeader } from "@/components/AppHeader";
 import { apiGet } from "@/lib/api";
+import { formatExperiencePeriod } from "@/lib/portfolio";
 import styles from "./home.module.css";
 
 type ExperienceItem = {
   id: number;
   title: string;
   company: string;
-  duration_display: string;
+  start_date: string;
+  end_date: string | null;
+  currently_working: boolean;
   experience_type: string;
   experience_type_display: string;
+  highlight?: string;
 };
 
 type ExperienceListResponse = {
@@ -24,7 +28,9 @@ const EXPERIENCE_FALLBACK: ExperienceItem[] = [
     id: 19,
     title: "Собственный сайт",
     company: "Django",
-    duration_display: "Nov 2025 — настоящее время",
+    start_date: "2025-11-01",
+    end_date: null,
+    currently_working: true,
     experience_type: "project",
     experience_type_display: "Проект",
   },
@@ -32,7 +38,9 @@ const EXPERIENCE_FALLBACK: ExperienceItem[] = [
     id: 17,
     title: "Стажер-разработчик",
     company: "ФСК СЗ",
-    duration_display: "Jul 2025 — Aug 2025",
+    start_date: "2025-07-01",
+    end_date: "2025-08-01",
+    currently_working: false,
     experience_type: "work",
     experience_type_display: "Работа",
   },
@@ -40,7 +48,9 @@ const EXPERIENCE_FALLBACK: ExperienceItem[] = [
     id: 21,
     title: "WEB разработка на Django",
     company: "Яндекс Лицей",
-    duration_display: "Sep 2024 — Dec 2024",
+    start_date: "2024-09-01",
+    end_date: "2024-12-01",
+    currently_working: false,
     experience_type: "education",
     experience_type_display: "Образование",
   },
@@ -87,6 +97,7 @@ async function loadExperiencePreview(): Promise<ExperienceItem[]> {
 }
 
 export const metadata = {
+  alternates: { canonical: "/" },
   title: "Serge Evdokimov",
   description: "Портфолио: разработка и информационная безопасность",
 };
@@ -108,7 +119,9 @@ export default async function HomePage() {
             <p className={styles.lead}>
               Делаю понятные интерфейсы и надёжную архитектуру. Учусь ИБ в
               ИТМО — смотрю на код и инфраструктуру как на единую систему,
-              которую нужно защищать с первого коммита.
+              которую нужно защищать с первого коммита. Стек: Django, REST
+              API, PostgreSQL, Docker, Linux. Отдельно — ML-интеграции и
+              безопасность веб-приложений.
             </p>
             <div className={styles.ctaRow}>
               <a
@@ -165,6 +178,73 @@ export default async function HomePage() {
           </div>
         </section>
 
+        <section className={styles.projects} aria-label="Проекты">
+          <div className={styles.projectsHead}>
+            <h2 className={styles.projectsTitle}>Что сделано</h2>
+            <p className={styles.projectsLead}>
+              Живые технические проекты, а не только описание фокуса.{" "}
+              <Link className={styles.projectLink} href="/projects">
+                Лаборатория →
+              </Link>
+            </p>
+          </div>
+          <div className={styles.projectGrid}>
+            <article className={styles.projectCard}>
+              <p className={styles.projectEyebrow}>ML · шахматы</p>
+              <h3 className={styles.projectName}>SergeBot</h3>
+              <p className={styles.projectText}>
+                Персональная модель на моих пуле / блице / рапиде: Stockfish
+                top-12 + CatBoost, часы и режимы стиля, отдельный runtime.
+              </p>
+              <ul className={styles.projectStats}>
+                <li>5800+ партий</li>
+                <li>~198k позиций</li>
+                <li>Top-1 51.2% vs 41.6% SF</li>
+              </ul>
+              <Link className={styles.projectLink} href="/chess/play">
+                Сыграть →
+              </Link>
+            </article>
+            <article className={styles.projectCard}>
+              <p className={styles.projectEyebrow}>ML · риск</p>
+              <h3 className={styles.projectName}>Chess Risk</h3>
+              <p className={styles.projectText}>
+                Прогноз риска ошибки на горизонте ходов: Stockfish-разметка,
+                CatBoost, график на странице партии.
+              </p>
+              <ul className={styles.projectStats}>
+                <li>Post-game анализ</li>
+                <li>Отдельный ML worker</li>
+                <li>Публичный risk API</li>
+              </ul>
+              <Link className={styles.projectLink} href="/chess/games">
+                К архиву партий →
+              </Link>
+            </article>
+            <article className={styles.projectCard}>
+              <p className={styles.projectEyebrow}>Платформа</p>
+              <h3 className={styles.projectName}>Этот сайт</h3>
+              <p className={styles.projectText}>
+                Django REST + Next.js + PostgreSQL + Redis/Celery + Docker,
+                с упором на hardening и staff 2FA.
+              </p>
+              <ul className={styles.projectStats}>
+                <li>CSP · CSRF · cookies</li>
+                <li>2FA · rate limits</li>
+                <li>Nginx · Compose</li>
+              </ul>
+              <a
+                className={styles.projectLink}
+                href="https://github.com/SergeEvdokimov/Tahero4ek"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Код на GitHub →
+              </a>
+            </article>
+          </div>
+        </section>
+
         <section className={styles.notices} aria-label="Статус проекта">
           <article className={styles.notice}>
             <span className={styles.noticeLabel}>Учебный проект</span>
@@ -189,7 +269,7 @@ export default async function HomePage() {
           </article>
         </section>
 
-        <section className={styles.grid} id="about">
+        <section className={styles.grid} id="about" tabIndex={-1}>
           <article className={styles.card}>
             <div className={styles.cardIcon} aria-hidden>
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -202,6 +282,11 @@ export default async function HomePage() {
               Разработчик и специалист по ИБ в процессе обучения. Фокус — веб,
               чистая архитектура и безопасность как часть процесса, а не
               отдельный этап.
+            </p>
+            <p>
+              Backend на Django и REST API, PostgreSQL, Docker, Linux. Отдельно
+              занимаюсь ML-интеграциями (SergeBot, Chess Risk) и прикладной
+              безопасностью веб-приложений.
             </p>
             <p className={styles.metaLine}>
               <span>Санкт-Петербург / ИТМО</span>
@@ -225,11 +310,17 @@ export default async function HomePage() {
                     className={styles.timelineLink}
                   >
                     <strong>
-                      {item.title} · {item.company}
+                      {item.title}
+                      {item.company && item.company !== item.title ? ` · ${item.company}` : ""}
                     </strong>
                     <span>
-                      {item.duration_display} · {item.experience_type_display}
+                      {formatExperiencePeriod(item)} · {item.experience_type_display}
                     </span>
+                    {item.highlight?.trim() ? (
+                      <span className={styles.timelineHighlight}>
+                        {item.highlight.trim()}
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               ))}
@@ -257,6 +348,9 @@ export default async function HomePage() {
               <li>Django security controls</li>
               <li>Ответственное раскрытие уязвимостей</li>
             </ul>
+            <Link className={styles.cardLink} href="/security">
+              Меры на сайте →
+            </Link>
           </article>
         </section>
 

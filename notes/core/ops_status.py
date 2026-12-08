@@ -1,10 +1,13 @@
 """Collect green/red ops checks for the staff dashboard."""
 
 __all__ = [
+    "BOT_STATUS_CHECK_KEYS",
     "CHECK_META",
     "CheckResult",
+    "collect_bot_ops_status",
     "collect_ops_status",
     "incident_for_check",
+    "sanitize_bot_status_detail",
 ]
 
 from dataclasses import asdict, dataclass
@@ -30,11 +33,66 @@ except ImportError:  # pragma: no cover
 
 _CRED_IN_URL = re.compile(r"(://[^:/@]*:)([^@/]+)(@)")
 
+# Absolute / home-ish paths that must not leak into Telegram /status.
+_ABS_PATH = re.compile(
+    r"(?:[A-Za-z]:\\(?:[^\s,)\]]+)?"
+    r"|/(?:var|app|opt|home|tmp|usr|etc|mnt|data|root)"
+    r"(?:/[^\s,)\]]*)?)",
+)
+
+# Bot /status: no host paths, cookie or TLS check noise.
+BOT_STATUS_CHECK_KEYS = frozenset(
+    {
+        "api",
+        "database",
+        "broker",
+        "celery",
+        "celery_failures",
+    },
+)
+
 
 def _safe_detail(text, *, limit=200):
     """Trim and scrub credentials that exception strings may embed."""
     cleaned = _CRED_IN_URL.sub(r"\1***\3", str(text))
     return cleaned[:limit]
+
+
+def sanitize_bot_status_detail(text, *, limit=160) -> str:
+    """Strip credentials and filesystem paths from bot-facing status text."""
+    cleaned = _safe_detail(text, limit=limit * 2)
+    cleaned = _ABS_PATH.sub("[path]", cleaned)
+    return cleaned[:limit]
+
+
+def collect_bot_ops_status(*, celery_timeout=3.0):
+    """
+    Narrow ops snapshot for Telegram /status.
+
+    Excludes disk/backup (paths), secure_cookies, https_redirect.
+    Details are path-sanitized.
+    """
+    full = collect_ops_status(celery_timeout=celery_timeout)
+    checks = [
+        CheckResult(
+            key=item.key,
+            label=item.label,
+            ok=item.ok,
+            detail=sanitize_bot_status_detail(item.detail),
+        )
+        for item in full["checks"]
+        if item.key in BOT_STATUS_CHECK_KEYS
+    ]
+    overall_ok = all(item.ok for item in checks) if checks else True
+    ok_count = sum(1 for item in checks if item.ok)
+    total = len(checks)
+    return {
+        "ok": overall_ok,
+        "checks": checks,
+        "ok_count": ok_count,
+        "total_count": total,
+        "fail_count": total - ok_count,
+    }
 
 
 # icon key + human impact / next steps for the incident panel
@@ -104,6 +162,40 @@ CHECK_META = {
             "Открыть Celery panel → failed tasks",
             "Проверить квоту / credentials GigaChat",
             "retry_failed_descriptions при необходимости",
+        ],
+    },
+    "secure_cookies": {
+        "icon": "alert",
+        "impact": (
+            "Session/CSRF cookies без Secure — риск перехвата на HTTP."
+        ),
+        "next_steps": [
+            "Удалить DJANGO_*_COOKIE_SECURE=False из .env",
+            "Поставить DJANGO_ENFORCE_SECURE_COOKIES=True",
+            "docker compose up -d --force-recreate web",
+        ],
+    },
+    "https_redirect": {
+        "icon": "alert",
+        "impact": (
+            "Django SSL redirect включён — ломает Next SSR (http://web) "
+            "или HTTP->HTTPS больше не только на nginx."
+        ),
+        "next_steps": [
+            "Поставить DJANGO_SECURE_SSL_REDIRECT=False",
+            "Проверить docker/nginx/runtime.conf (return 301 https)",
+            "bash scripts/check-https-redirect-smoke.sh",
+        ],
+    },
+    "incidents": {
+        "icon": "alert",
+        "impact": (
+            "Очередь disclosure (/hacked) растёт — нужен разбор в admin."
+        ),
+        "next_steps": [
+            "Открыть /admin/incident/incident/?quarantine=yes",
+            "Снять quarantine + TG или закрыть спам",
+            "python manage.py purge_old_incidents --days 90 --dry-run",
         ],
     },
 }
@@ -357,6 +449,110 @@ def _check_api_health():
     return CheckResult("api", "API process", True, "Django responding")
 
 
+def _check_secure_cookies():
+    """Production session/CSRF cookies must use the Secure attribute."""
+    if settings.DEBUG:
+        return CheckResult(
+            "secure_cookies",
+            "Secure cookies",
+            True,
+            "skipped (DEBUG)",
+        )
+
+    session_ok = bool(settings.SESSION_COOKIE_SECURE)
+    csrf_ok = bool(settings.CSRF_COOKIE_SECURE)
+    if session_ok and csrf_ok:
+        return CheckResult(
+            "secure_cookies",
+            "Secure cookies",
+            True,
+            "SESSION+CSRF Secure",
+        )
+
+    return CheckResult(
+        "secure_cookies",
+        "Secure cookies",
+        False,
+        (
+            f"SESSION_COOKIE_SECURE={session_ok} "
+            f"CSRF_COOKIE_SECURE={csrf_ok}"
+        ),
+    )
+
+
+def _check_https_redirect():
+    """Nginx owns HTTP->HTTPS; Django SECURE_SSL_REDIRECT must stay False."""
+    if settings.DEBUG:
+        return CheckResult(
+            "https_redirect",
+            "HTTPS redirect",
+            True,
+            "skipped (DEBUG)",
+        )
+
+    if settings.SECURE_SSL_REDIRECT:
+        return CheckResult(
+            "https_redirect",
+            "HTTPS redirect",
+            False,
+            "SECURE_SSL_REDIRECT=True (must be False; nginx owns :80->443)",
+        )
+
+    return CheckResult(
+        "https_redirect",
+        "HTTPS redirect",
+        True,
+        "SECURE_SSL_REDIRECT=False (nginx owns HTTP->HTTPS)",
+    )
+
+
+def _check_incident_queue():
+    """Disclosure queue snapshot for staff ops (not a hard infra failure)."""
+    try:
+        from incident.models import Incident
+        from incident.spam import QUARANTINE_NOTE_PREFIX
+    except Exception as exc:  # pragma: no cover - import guard
+        return CheckResult(
+            "incidents",
+            "Incident queue",
+            False,
+            _safe_detail(f"import failed: {exc}"),
+        )
+
+    try:
+        since = timezone.now() - timedelta(hours=24)
+        new_open = Incident.objects.filter(
+            status=Incident.Status.NEW,
+        ).count()
+        quarantine = (
+            Incident.objects.filter(
+                staff_notes__contains=QUARANTINE_NOTE_PREFIX,
+            )
+            .exclude(status=Incident.Status.CLOSED)
+            .count()
+        )
+        created_24h = Incident.objects.filter(created_at__gte=since).count()
+        closed_24h = Incident.objects.filter(
+            status=Incident.Status.CLOSED,
+            updated_at__gte=since,
+        ).count()
+    except Exception as exc:
+        return CheckResult(
+            "incidents",
+            "Incident queue",
+            False,
+            _safe_detail(exc),
+        )
+
+    # Soft alert only when quarantine backlog is large.
+    ok = quarantine < 10
+    detail = (
+        f"new={new_open} quarantine={quarantine} "
+        f"created_24h={created_24h} closed_24h={closed_24h}"
+    )
+    return CheckResult("incidents", "Incident queue", ok, detail)
+
+
 def collect_ops_status(*, celery_timeout=3.0):
     checks = [
         _check_api_health(),
@@ -366,6 +562,9 @@ def collect_ops_status(*, celery_timeout=3.0):
         _check_disk(),
         _check_backup(),
         _check_failed_tasks(),
+        _check_secure_cookies(),
+        _check_https_redirect(),
+        _check_incident_queue(),
     ]
     overall_ok = all(item.ok for item in checks)
     ok_count = sum(1 for item in checks if item.ok)

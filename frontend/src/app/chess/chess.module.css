@@ -51,6 +51,81 @@
   gap: 0.65rem;
 }
 
+.sergebotCta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+  padding: 1.05rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(135deg, #fafafa 0%, #ffffff 55%, #f3f3f3 100%);
+}
+
+.sergebotCtaText {
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+
+.sergebotCtaTitle {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.05rem, 2.4vw, 1.25rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.sergebotCtaLead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  max-width: 36rem;
+}
+
+.sergebotStats {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.sergebotStats li {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--fg);
+  background: #fff;
+}
+
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0.55rem 1.2rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--fg);
+  background: var(--fg);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.9rem;
+  flex: 0 0 auto;
+}
+
+.btnPrimary:hover {
+  background: #222;
+  border-color: #222;
+}
+
 .heroArt {
   position: relative;
   min-height: 160px;
@@ -79,6 +154,12 @@
   background-size: 22px 22px;
   opacity: 0.7;
   pointer-events: none;
+}
+
+@media (max-width: 800px) {
+  .heroArt {
+    display: none;
+  }
 }
 
 .layout {
@@ -356,6 +437,32 @@
   border-color: #222;
 }
 
+.btnStaff:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.ratingSyncWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.ratingSyncStatus,
+.ratingSyncError {
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.ratingSyncStatus {
+  color: var(--muted);
+}
+
+.ratingSyncError {
+  color: #9b1c1c;
+}
+
 .focusList {
   list-style: none;
   margin: 0;
@@ -462,4 +569,11 @@
 .empty {
   color: var(--muted);
   padding: 0.5rem 0;
+}
+
+.chessActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
 }

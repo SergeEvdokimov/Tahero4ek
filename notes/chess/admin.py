@@ -7,15 +7,69 @@ __all__ = [
 
 import django.contrib.admin
 import django.contrib.messages
+import django.core.exceptions
+import django.http
+import django.urls
 import django.utils.html
 
 import chess.description_quota
+import chess.lichess_ratings
 import chess.models
 import chess.tasks
 
 
 @django.contrib.admin.register(chess.models.ChessRating)
 class ChessRatingAdmin(django.contrib.admin.ModelAdmin):
+    change_list_template = "admin/chess/chessrating/change_list.html"
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            django.urls.path(
+                "sync-lichess/",
+                self.admin_site.admin_view(self.sync_lichess_view),
+                name="chess_chessrating_sync_lichess",
+            ),
+        ]
+        return custom_urls + urls
+
+    def sync_lichess_view(self, request):
+        changelist_url = django.urls.reverse(
+            "admin:chess_chessrating_changelist",
+        )
+
+        if request.method != "POST":
+            return django.http.HttpResponseRedirect(changelist_url)
+
+        if not self.has_change_permission(request):
+            raise django.core.exceptions.PermissionDenied
+
+        try:
+            result = chess.lichess_ratings.sync_lichess_ratings()
+        except chess.lichess_ratings.LichessRatingSyncError as exc:
+            self.message_user(
+                request,
+                f"Не удалось обновить Lichess: {exc.message}",
+                level=django.contrib.messages.ERROR,
+            )
+            return django.http.HttpResponseRedirect(changelist_url)
+
+        changed = sum(1 for item in result.ratings if item.changed)
+        if result.puzzle_changed:
+            changed += 1
+
+        if changed:
+            message = f"Рейтинги Lichess обновлены. Изменений: {changed}."
+        else:
+            message = "Рейтинги Lichess уже актуальны."
+
+        self.message_user(
+            request,
+            message,
+            level=django.contrib.messages.SUCCESS,
+        )
+        return django.http.HttpResponseRedirect(changelist_url)
+
     readonly_fields = [
         chess.models.ChessRating.platform.field.name,
         chess.models.ChessRating.time_control.field.name,

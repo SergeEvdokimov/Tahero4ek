@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BoardThumb } from "@/components/BoardThumb";
+import { LichessRatingSyncButton } from "./LichessRatingSyncButton";
 import { ChessRatingChart } from "@/components/ChessRatingChart";
 import { SiteShell } from "@/components/SiteShell";
 import { formatDate, getChessHome, getChessTimeline } from "@/lib/portfolio";
@@ -8,8 +9,10 @@ import type { ChessPuzzle, ChessRating, FeaturedGame } from "@/lib/types";
 import styles from "./chess.module.css";
 
 export const metadata = {
+  alternates: { canonical: "/chess" },
   title: "Шахматы — Serge Evdokimov",
-  description: "Шахматный профиль: рейтинги, избранные партии и прогресс",
+  description:
+    "Рейтинги, партии и SergeBot — персональная модель на пуле, блице и рапиде",
 };
 
 function resultClass(result: string) {
@@ -122,12 +125,34 @@ export default async function ChessHomePage() {
                 <Link className={styles.btnStaff} href="/chess/add">
                   Добавить партию
                 </Link>
+                <LichessRatingSyncButton />
               </div>
             ) : null}
           </div>
           <div className={styles.heroArt} aria-hidden>
             <div className={styles.heroGrid} />
             <span className={styles.heroKnight}>♞</span>
+          </div>
+        </section>
+
+        <section className={styles.sergebotCta}>
+          <div className={styles.sergebotCtaText}>
+            <h2 className={styles.sergebotCtaTitle}>Сыграть и разобрать партию</h2>
+            <div className={styles.chessActions}>
+              <Link className={styles.btnPrimary} href="/chess/play">Сыграть с SergeBot</Link>
+              <Link className={styles.btnGhost} href="/chess/games">Разобрать партию</Link>
+            </div>
+            <p className={styles.sergebotCtaLead}>
+              SergeBot учится на моих партиях пули, блица и рапида.
+              Stockfish предлагает ходы, CatBoost выбирает те, которые ближе
+              к моему стилю. В архиве Chess Risk показывает, где вырос риск ошибки.
+            </p>
+            <ul className={styles.sergebotStats}>
+              <li>5800+ партий</li>
+              <li>~198k позиций</li>
+              <li>Top-1 51.2% vs 41.6% SF</li>
+              <li>Пуля · блиц · рапид</li>
+            </ul>
           </div>
         </section>
 

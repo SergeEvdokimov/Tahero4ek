@@ -1,0 +1,250 @@
+.statusText,
+.intro,
+.footnote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.head :global(h2) {
+  margin-bottom: 0.3rem;
+}
+
+.modelBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft-2);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.85rem;
+}
+
+.stats > div {
+  min-width: 0;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--soft-2);
+}
+
+.stats span,
+.stats strong {
+  display: block;
+}
+
+.stats span {
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+.stats strong {
+  margin-top: 0.18rem;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.85rem;
+  margin-bottom: 0.5rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend i {
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.legendH3 {
+  background: #2563eb;
+}
+
+.legendH1 {
+  background: #f97316;
+}
+
+.legendMistake {
+  position: relative;
+  width: 13px !important;
+  height: 13px !important;
+  background: transparent !important;
+}
+
+.legendMistake::before,
+.legendMistake::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: 13px;
+  height: 2px;
+  border-radius: 999px;
+  background: #dc2626;
+}
+
+.legendMistake::before {
+  transform: rotate(45deg);
+}
+
+.legendMistake::after {
+  transform: rotate(-45deg);
+}
+
+.chartWrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0.25rem 0 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  /* Keep SVG in the mobile viewport; viewBox scales labels/lines. */
+  min-width: 0;
+}
+
+.gridLine {
+  stroke: #e5e7eb;
+  stroke-width: 1;
+}
+
+.axisLabel,
+.moveLabel {
+  fill: #8a8a8a;
+  font-size: 11px;
+  font-family: inherit;
+}
+
+.h3Line {
+  stroke: #2563eb;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.h1Line {
+  stroke: #f97316;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.92;
+}
+
+.h3Point {
+  fill: #2563eb;
+}
+
+.mistakeMark {
+  stroke: #dc2626;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.topMoves {
+  margin-top: 0.2rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.topMoves h3 {
+  margin: 0 0 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.topGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.topCard {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--soft-2);
+}
+
+.topCard strong {
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.topCard span {
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.topCard small {
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.footnote {
+  margin-top: 0.8rem;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 700px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .topGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .head {
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .intro {
+    overflow-wrap: anywhere;
+  }
+}

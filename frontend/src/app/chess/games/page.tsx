@@ -4,6 +4,7 @@ import { ChessGamesArchive } from "./ChessGamesArchive";
 import styles from "./games.module.css";
 
 export const metadata = {
+  alternates: { canonical: "/chess/games" },
   title: "Архив партий — Serge Evdokimov",
   description: "Фильтры и архив шахматных партий",
 };

@@ -7,7 +7,7 @@ __all__ = [
 
 import django.core.cache
 
-EXPERIENCE_LIST_CACHE_PREFIX = "experience:list:v5"
+EXPERIENCE_LIST_CACHE_PREFIX = "experience:list:v6"
 EXPERIENCE_LIST_CACHE_TTL = 600  # 10 minutes
 
 

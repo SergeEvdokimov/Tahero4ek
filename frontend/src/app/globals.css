@@ -53,6 +53,11 @@ body {
   font-optical-sizing: auto;
 }
 
+/* Dev-only Next indicator sits in normal flow and adds a scrollbar. */
+nextjs-portal {
+  position: fixed;
+}
+
 img,
 svg,
 video,

@@ -1,6 +1,7 @@
 __all__ = [
     "AdminWelcomeView",
     "OpsDashboardView",
+    "SergeBotOpsView",
     "StaffAdminLoginView",
     "portfolio_page_not_found",
     "portfolio_server_error",
@@ -8,6 +9,7 @@ __all__ = [
 
 import json
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.forms import ValidationError
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
@@ -22,6 +24,8 @@ from two_factor.plugins.registry import registry
 from two_factor.utils import default_device
 from two_factor.views import LoginView
 
+import chess.sergebot_ops_stats
+import chess.sergebot_retrain
 import core.admin_intro
 import core.auth_utils
 import core.forms
@@ -187,6 +191,74 @@ class OpsDashboardView(View):
         )
         response["Cache-Control"] = "private, no-store"
         return response
+
+
+@method_decorator(
+    core.auth_utils.verified_staff_required,
+    name="dispatch",
+)
+class SergeBotOpsView(View):
+    """SergeBot ops: dataset/model stats + wave-1 dry-run retrain progress."""
+
+    refresh_seconds = 120
+
+    def _payload(self):
+        stats = chess.sergebot_ops_stats.collect_sergebot_ops_stats()
+        retrain = chess.sergebot_retrain.job_to_dict(
+            chess.sergebot_retrain.latest_job(),
+        )
+        # Faster refresh while a job is active.
+        refresh = 5 if retrain.get("active") else self.refresh_seconds
+        return stats, retrain, refresh
+
+    def get(self, request):
+        stats, retrain, refresh = self._payload()
+        accept = request.headers.get("Accept") or ""
+        wants_json = (
+            request.GET.get("format") == "json" or "application/json" in accept
+        )
+        if wants_json:
+            body = {
+                **stats,
+                "retrain": retrain,
+                "checked_at": stats["checked_at"].isoformat(),
+                "refresh_seconds": refresh,
+            }
+            response = JsonResponse(body)
+            response["Cache-Control"] = "private, no-store"
+            return response
+
+        response = render(
+            request,
+            "ops/sergebot.html",
+            {
+                "stats": {**stats, "retrain": retrain},
+                "retrain": retrain,
+                "checked_at": stats["checked_at"],
+                "refresh_seconds": refresh,
+                "flash_error": request.GET.get("error") or "",
+                "flash_ok": request.GET.get("ok") or "",
+            },
+        )
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    def post(self, request):
+        action = (request.POST.get("action") or "").strip()
+        if action != "dry_run":
+            messages.error(request, "Unknown SergeBot action")
+            return redirect(reverse("ops_sergebot"))
+
+        try:
+            job = chess.sergebot_retrain.start_dry_run_job(user=request.user)
+        except chess.sergebot_retrain.RetrainBusyError:
+            return redirect(
+                f"{reverse('ops_sergebot')}?error=busy",
+            )
+
+        return redirect(
+            f"{reverse('ops_sergebot')}?ok=started&job={job.pk}",
+        )
 
 
 def portfolio_page_not_found(request, exception):

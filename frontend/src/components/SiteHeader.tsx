@@ -1,30 +1,92 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/lib/api";
 import styles from "./site.module.css";
 
 const NAV = [
-  { href: "/#about", label: "Обо мне", key: "about" },
+  { href: "/projects", label: "Лаборатория", key: "projects" },
   { href: "/experience", label: "Опыт", key: "experience" },
   { href: "/chess", label: "Шахматы", key: "chess" },
-  { href: "/#contacts", label: "Контакты", key: "contacts" },
+] as const;
+
+const STAFF_NAV = [
+  { href: "/admin/", label: "Админка" },
+  { href: "/admin/ops/", label: "Ops" },
+] as const;
+
+const SECTION_NAV = [
+  { fragment: "#about", label: "Обо мне" },
+  { fragment: "#contacts", label: "Контакты" },
+] as const;
+
+const TECH_NAV = [
+  { href: "/architecture", label: "Архитектура", key: "architecture" },
+  { href: "/security", label: "Безопасность", key: "security" },
+  { href: "/hacked", label: "Сообщить об уязвимости", key: "hacked" },
 ] as const;
 
 type SiteHeaderProps = {
-  active?: "home" | "experience" | "chess";
+  active?:
+    | "home"
+    | "experience"
+    | "chess"
+    | "projects"
+    | "security"
+    | "hacked"
+    | "architecture";
   showAdmin?: boolean;
 };
 
+function TechnicalNav({ active, onNavigate }: { active: SiteHeaderProps["active"]; onNavigate?: () => void }) {
+  const details = useRef<HTMLDetailsElement>(null);
+  const summary = useRef<HTMLElement>(null);
+
+  function close() {
+    details.current?.removeAttribute("open");
+  }
+
+  return (
+    <details
+      className={styles.technicalNav}
+      ref={details}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) close();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && details.current?.open) {
+          event.stopPropagation();
+          close();
+          summary.current?.focus();
+        }
+      }}
+    >
+      <summary ref={summary} className={TECH_NAV.some((item) => item.key === active) ? styles.navActive : undefined}>
+        О сайте
+      </summary>
+      <div className={styles.technicalLinks}>
+        {TECH_NAV.map((item) => (
+          <Link
+            key={item.key}
+            href={item.href}
+            aria-current={active === item.key ? "page" : undefined}
+            className={active === item.key ? styles.navActive : undefined}
+            onClick={() => { close(); onNavigate?.(); }}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 export function SiteHeader({ active, showAdmin }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
-  const [staffNav, setStaffNav] = useState(showAdmin === true);
+  const [verifiedStaff, setVerifiedStaff] = useState(false);
+  const staffNav = showAdmin ?? verifiedStaff;
   const menuId = useId();
-
-  useEffect(() => {
-    setStaffNav(showAdmin === true);
-  }, [showAdmin]);
 
   useEffect(() => {
     if (showAdmin !== undefined) return;
@@ -38,8 +100,8 @@ export function SiteHeader({ active, showAdmin }: SiteHeaderProps) {
     })
       .then((response) => (response.ok ? response.json() : null))
       .then((me: { is_staff?: boolean; is_verified?: boolean } | null) => {
-        if (cancelled || !me) return;
-        if (me.is_staff && me.is_verified) setStaffNav(true);
+        if (cancelled) return;
+        setVerifiedStaff(me?.is_staff === true && me.is_verified === true);
       })
       .catch(() => {});
 
@@ -75,6 +137,18 @@ export function SiteHeader({ active, showAdmin }: SiteHeaderProps) {
   }, []);
 
   const close = () => setOpen(false);
+  const staffLinks = staffNav
+    ? STAFF_NAV.map(({ href, label }) => (
+        <a key={href} href={href} onClick={close}>
+          {label}
+        </a>
+      ))
+    : null;
+  const sectionLinks = SECTION_NAV.map(({ fragment, label }) => (
+    <a key={fragment} href={active === "home" ? fragment : `/${fragment}`} onClick={close}>
+      {label}
+    </a>
+  ));
 
   return (
     <header className={styles.headerBar}>
@@ -84,6 +158,7 @@ export function SiteHeader({ active, showAdmin }: SiteHeaderProps) {
         </Link>
 
         <nav className={styles.navDesktop} aria-label="Основная навигация">
+          {staffLinks}
           {NAV.map((item) => (
             <Link
               key={item.href}
@@ -93,7 +168,8 @@ export function SiteHeader({ active, showAdmin }: SiteHeaderProps) {
               {item.label}
             </Link>
           ))}
-          {staffNav ? <a href="/admin/">Админка</a> : null}
+          <TechnicalNav active={active} />
+          {sectionLinks}
         </nav>
 
         <button
@@ -119,7 +195,9 @@ export function SiteHeader({ active, showAdmin }: SiteHeaderProps) {
         className={`${styles.navMobile} ${open ? styles.navMobileOpen : ""}`}
         aria-label="Мобильная навигация"
         aria-hidden={!open}
+        inert={!open}
       >
+        {staffLinks}
         {NAV.map((item) => (
           <Link
             key={item.href}
@@ -130,11 +208,8 @@ export function SiteHeader({ active, showAdmin }: SiteHeaderProps) {
             {item.label}
           </Link>
         ))}
-        {staffNav ? (
-          <a href="/admin/" onClick={close}>
-            Админка
-          </a>
-        ) : null}
+        <TechnicalNav active={active} onNavigate={close} />
+        {sectionLinks}
       </nav>
     </header>
   );

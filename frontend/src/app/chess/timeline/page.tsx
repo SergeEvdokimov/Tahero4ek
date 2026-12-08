@@ -5,6 +5,7 @@ import { ChessTimelineView } from "./ChessTimelineView";
 import styles from "./timeline.module.css";
 
 export const metadata = {
+  alternates: { canonical: "/chess/timeline" },
   title: "Прогресс рейтинга — Serge Evdokimov",
   description: "Таймлайн шахматного рейтинга по платформам и контролям",
 };

@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { Pagination } from "@/components/Pagination";
 import { SiteShell } from "@/components/SiteShell";
 import { ApiError } from "@/lib/api";
-import { getExperienceList } from "@/lib/portfolio";
+import { formatExperiencePeriod, getExperienceList } from "@/lib/portfolio";
 import type { ExperienceCard } from "@/lib/types";
 import styles from "./experience.module.css";
 
-export const metadata = {
+const experienceMetadata = {
   title: "Опыт — Serge Evdokimov",
   description: "Опыт работы, образование, проекты и сертификации",
 };
@@ -22,6 +22,32 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 type SearchParams = Promise<{ type?: string; page?: string }>;
+
+function experienceHref(type: string | null, page: number) {
+  const query = new URLSearchParams();
+  if (type) query.set("type", type);
+  if (page > 1) query.set("page", String(page));
+  const search = query.toString();
+  return search ? `/experience?${search}` : "/experience";
+}
+
+async function loadExperiencePage(searchParams: SearchParams) {
+  const { type, page } = await searchParams;
+  try {
+    return await getExperienceList({ type: type || undefined, page: page || "1" });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) notFound();
+    throw error;
+  }
+}
+
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }) {
+  const data = await loadExperiencePage(searchParams);
+  return {
+    ...experienceMetadata,
+    alternates: { canonical: experienceHref(data.current_type, data.page) },
+  };
+}
 
 function TypeIcon({ type }: { type: string }) {
   const common = {
@@ -78,12 +104,20 @@ function truncate(text: string, max = 160) {
   return `${text.slice(0, max).trim()}…`;
 }
 
+function ribbonClass(accent: string) {
+  if (accent === "blue") return styles.ribbonBlue;
+  if (accent === "red") return styles.ribbonRed;
+  return null;
+}
+
 function ExperienceCardView({ item }: { item: ExperienceCard }) {
   const typeLabel =
     TYPE_LABELS[item.experience_type] || item.experience_type_display;
+  const ribbon = ribbonClass(item.card_accent);
 
   return (
     <Link href={`/experience/${item.id}`} className={styles.card}>
+      {ribbon ? <span className={`${styles.ribbon} ${ribbon}`} aria-hidden /> : null}
       <div className={styles.cardTop}>
         <div className={styles.typeRow}>
           <span className={styles.typeIcon}>
@@ -91,15 +125,15 @@ function ExperienceCardView({ item }: { item: ExperienceCard }) {
           </span>
           <span className={styles.typeBadge}>{typeLabel}</span>
         </div>
-        <span className={styles.date}>{item.duration_display}</span>
+        <span className={styles.date}>{formatExperiencePeriod(item)}</span>
       </div>
 
       <h2 className={styles.cardTitle}>{item.title}</h2>
-      <p className={styles.cardSub}>
-        {item.company}
-        {item.location ? ` · ${item.location}` : ""}
-        {item.currently_working ? " · сейчас" : ""}
-      </p>
+      {(item.company !== item.title || item.location) && (
+        <p className={styles.cardSub}>
+          {[item.company !== item.title && item.company, item.location].filter(Boolean).join(" · ")}
+        </p>
+      )}
 
       {item.description ? (
         <p className={styles.cardDesc}>{truncate(item.description)}</p>
@@ -128,31 +162,13 @@ export default async function ExperienceListPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const params = await searchParams;
-  const type = params.type || undefined;
-  const page = params.page || "1";
-
-  let data;
-  try {
-    data = await getExperienceList({ type, page });
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 400) notFound();
-    throw error;
-  }
+  const data = await loadExperiencePage(searchParams);
 
   const totalCount =
     Object.values(data.active_types).reduce((sum, n) => sum + n, 0) ||
     data.count;
 
   const filterTypes = TYPE_ORDER.filter((key) => data.active_types[key] != null);
-
-  const makeHref = (nextPage: number) => {
-    const q = new URLSearchParams();
-    if (type) q.set("type", type);
-    if (nextPage > 1) q.set("page", String(nextPage));
-    const s = q.toString();
-    return s ? `/experience?${s}` : "/experience";
-  };
 
   return (
     <SiteShell active="experience">
@@ -199,7 +215,7 @@ export default async function ExperienceListPage({
         <Pagination
           page={data.page}
           numPages={data.num_pages}
-          hrefForPage={makeHref}
+          hrefForPage={(page) => experienceHref(data.current_type, page)}
         />
       </div>
     </SiteShell>

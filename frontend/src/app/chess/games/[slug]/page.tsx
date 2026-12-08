@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import { BoardThumb } from "@/components/BoardThumb";
 import { SiteShell } from "@/components/SiteShell";
 import { ApiError } from "@/lib/api";
-import { formatDate, getChessGame } from "@/lib/portfolio";
+import { formatDate, getChessGame, getChessGameRisk } from "@/lib/portfolio";
 import { GameActions } from "./GameActions";
+import { LichessEmbed } from "./LichessEmbed";
 import { PgnBlock } from "./PgnBlock";
+import { RiskAnalysis } from "./RiskAnalysis";
 import styles from "./game.module.css";
 
 type Params = Promise<{ slug: string }>;
@@ -27,6 +29,7 @@ export async function generateMetadata({ params }: { params: Params }) {
     return {
       title: `${game.title} — Serge Evdokimov`,
       description: game.description.slice(0, 140) || game.title,
+      alternates: { canonical: `/chess/games/${encodeURIComponent(game.slug)}` },
     };
   } catch {
     return { title: "Партия — Serge Evdokimov" };
@@ -46,6 +49,15 @@ export default async function ChessGameDetailPage({
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
+  }
+
+  let risk = null;
+  try {
+    risk = await getChessGameRisk(slug);
+  } catch {
+    // Risk analysis is an enhancement: never break the public game page when
+    // the worker/runtime is temporarily unavailable during rollout.
+    risk = null;
   }
 
   const tags = game.pgn ? parsePgnTags(game.pgn) : {};
@@ -75,17 +87,19 @@ export default async function ChessGameDetailPage({
         <div className={styles.layout}>
           <div className={styles.stack}>
             {game.lichess?.embed_url ? (
-              <div className={styles.embed}>
-                <iframe
-                  src={game.lichess.embed_url}
-                  title={`Партия ${game.title}`}
-                  allowFullScreen
-                />
-              </div>
+              <LichessEmbed
+                embedUrl={game.lichess.embed_url}
+                gameUrl={game.game_url}
+                title={game.title}
+                thumbUrl={game.main_image_url || game.thumb_url}
+                seed={game.slug}
+              />
             ) : game.main_image_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img className={styles.media} src={game.main_image_url} alt="" />
             ) : null}
+
+            <RiskAnalysis risk={risk} />
 
             {game.description ? (
               <section className={styles.panel}>

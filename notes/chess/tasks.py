@@ -1,6 +1,9 @@
 __all__ = [
+    "analyze_game_risk",
     "generate_game_description",
+    "run_sergebot_dry_run",
     "schedule_description_generation",
+    "schedule_risk_analysis",
 ]
 
 import logging
@@ -12,6 +15,7 @@ from django.db import transaction
 import chess.description_ai
 import chess.description_quota
 import chess.models
+from chess.risk_tasks import analyze_game_risk, schedule_risk_analysis
 
 logger = logging.getLogger(__name__)
 
@@ -219,3 +223,14 @@ def generate_game_description(
             "updated_at",
         ],
     )
+
+
+@shared_task(name="chess.run_sergebot_dry_run", ignore_result=True)
+def run_sergebot_dry_run(job_id: int) -> None:
+    """Wave-1 SergeBot dry-run: path/dataset snapshot with progress updates."""
+    import chess.sergebot_retrain
+
+    try:
+        chess.sergebot_retrain.run_dry_run_job(job_id)
+    except Exception:
+        logger.exception("SergeBot dry-run failed for job %s", job_id)

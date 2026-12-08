@@ -7,6 +7,7 @@
 }
 
 .hero,
+.projects,
 .notices,
 .grid,
 .chess {
@@ -14,6 +15,106 @@
   margin: 0 auto;
   padding-left: var(--page-pad);
   padding-right: var(--page-pad);
+}
+
+.projects {
+  padding-bottom: 1.5rem;
+}
+
+.projectsHead {
+  margin-bottom: 0.9rem;
+}
+
+.projectsTitle {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.2rem, 2.8vw, 1.45rem);
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+
+.projectsLead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.projectGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .projectGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.projectCard {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  padding: 1.15rem 1.2rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-height: 100%;
+}
+
+.projectEyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.projectName {
+  margin: 0;
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+.projectText {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  flex: 1;
+}
+
+.projectStats {
+  list-style: none;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.projectStats li {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.18rem 0.55rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--fg);
+  background: var(--soft-2);
+}
+
+.projectLink {
+  margin-top: 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.projectLink:hover {
+  text-decoration: underline;
 }
 
 .hero {
@@ -181,37 +282,34 @@
   top: 0.45rem;
 }
 
-@media (max-width: 920px) {
+@media (max-width: 760px) {
   .hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
   }
+
+  .headline { max-width: 23ch; }
 
   .heroVisual {
+    width: min(100%, 30rem);
     min-height: 0;
-    display: grid;
-    gap: 0.85rem;
-  }
-
-  .hackerCard,
-  .codeCard,
-  .checklist {
-    position: relative;
-    inset: auto;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    width: 100%;
-    max-width: none;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.1);
+    aspect-ratio: 16 / 9;
   }
 
   .hackerCard {
-    aspect-ratio: 16 / 10;
+    top: 0;
+    right: 0;
+    width: 75%;
+    height: 100%;
+    aspect-ratio: auto;
   }
 
-  .checklist {
-    padding: 0.95rem 1rem;
+  .codeCard {
+    bottom: 0.75rem;
+    width: 51%;
   }
+
+  .checklist { display: none; }
 }
 
 .notices {
@@ -280,6 +378,7 @@
 }
 
 .grid {
+  scroll-margin-block-start: calc(5.5rem + env(safe-area-inset-top, 0px));
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
@@ -375,6 +474,12 @@
 .timeline span {
   color: var(--muted);
   font-size: 0.84rem;
+}
+
+.timelineHighlight {
+  color: var(--fg);
+  font-size: 0.86rem;
+  line-height: 1.35;
 }
 
 .cardLink {
