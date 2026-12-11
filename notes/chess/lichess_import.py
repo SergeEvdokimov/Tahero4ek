@@ -49,6 +49,7 @@ def parse_lichess_paste_url(game_url: str) -> dict:
     https://lichess.org/{id}
     https://lichess.org/{id}/white
     https://lichess.org/{id}/black#42
+    https://lichess.org/game/{id}/white
     """
     raw = (game_url or "").strip()
     lichess_id = chess_filters.get_lichess_id(raw)

@@ -37,14 +37,24 @@ export function SiteFooter({ showQuotes = true }: SiteFooterProps) {
           >
             GitHub
           </a>
-          <a
-            href="https://spb.hh.ru/resume/bd7af406ff0ffbae8d0039ed1f483647666f63"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Резюме на HeadHunter"
-          >
-            HH
-          </a>
+          <div className={styles.footerResumes}>
+            <a
+              href="https://spb.hh.ru/resume/bd7af406ff0ffbae8d0039ed1f483647666f63"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Резюме на HeadHunter"
+            >
+              HH
+            </a>
+            <a
+              href="https://spb.hh.ru/resume/503ccce4ff117fb2400039ed1f43386c794d43"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Второе резюме на HeadHunter"
+            >
+              HH
+            </a>
+          </div>
           <a href="/projects">Лаборатория</a>
           <a href="/architecture">Архитектура</a>
         </div>

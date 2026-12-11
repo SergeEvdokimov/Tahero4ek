@@ -95,6 +95,12 @@ def format_result(value):
     return result_map.get(value, value)
 
 
+def _lichess_game_segments(path):
+    normalized_path = re.sub(r"/+", "/", path).strip("/")
+    parts = normalized_path.split("/") if normalized_path else []
+    return parts[1:] if parts[:1] == ["game"] else parts
+
+
 @register.filter
 def get_lichess_id(value):
     """Извлекает ID игры из URL Lichess с поддержкой всех форматов"""
@@ -138,18 +144,7 @@ def get_lichess_id(value):
         if not domain_match:
             return ""
 
-        # Нормализуем путь
-        path = parsed_url.path
-        path = re.sub(r"/+", "/", path)
-        path = path.strip("/")
-
-        if not path:
-            return ""
-
-        # Разбираем путь на компоненты
-        parts = path.split("/")
-
-        # ID игры - первый компонент после домена
+        parts = _lichess_game_segments(parsed_url.path)
         if not parts:
             return ""
 
@@ -206,15 +201,7 @@ def get_lichess_color(value):
         if not domain_match:
             return ""
 
-        # Нормализуем путь
-        path = parsed_url.path
-        path = re.sub(r"/+", "/", path)
-        path = path.strip("/")
-
-        if not path:
-            return ""
-
-        parts = path.split("/")
+        parts = _lichess_game_segments(parsed_url.path)
 
         # Если есть второй компонент и это "white" или "black"
         if len(parts) >= 2:

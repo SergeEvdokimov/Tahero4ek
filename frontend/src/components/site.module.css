@@ -259,6 +259,11 @@
   text-decoration: underline;
 }
 
+.footerResumes {
+  display: inline-flex;
+  gap: 1.25rem;
+}
+
 .footerQuotes {
   display: grid;
   gap: 0.45rem;
